@@ -16,4 +16,6 @@ void plat_quit(void);
 void plat_projects_dir(char *out, int cap);
 int plat_list_files(const char *dir, char names[][260], int max);
 void plat_open_folder(const char *dir);
+/* Path of the per-user settings file, or "" if unavailable. */
+void plat_settings_path(char *out, int cap);
 #endif

@@ -89,7 +89,7 @@ void panel_memory(Rect r) {
     }
     r_fill(rect(strip.x + m->regs.pc * strip.w / 65536 - 1, y - S(3), S(3), strip.h + S(6)), th.acc2);
     r_fill(rect(strip.x + app.mem_sel * strip.w / 65536, y, S(2), strip.h), 0xFFFFFF);
-    if (ui_clicked(strip)) { app_mem_goto((ui.mx - strip.x) * 65536 / strip.w); app.mem_follow = 0; }
+    if (ui_mouse_clicked(strip)) { app_mem_goto((ui.mx - strip.x) * 65536 / strip.w); app.mem_follow = 0; }
     y += S(22);
     static const struct { const char *n; int a; } jumps[] = {{"RAM", 0}, {"STACK", 0x7FC0}, {"CODE", 0x8000}, {"EXP", 0xC000}, {"VIDEO", 0xF000}, {"ROM", 0xFF00}};
     x = r.x + S(12);
@@ -149,6 +149,8 @@ void panel_memory(Rect r) {
     r_hline(r.x, grid.y - S(3), r.w, th.line);
 
     Z8Insn cur; int curlen = z8_fetch(m, m->regs.pc, &cur) == FAULT_NONE ? cur.def->length : 1;
+    ui_nav_region(grid, FOCUS_MEM);
+    ui_nav_skip(1);
     r_clip(grid);
     for (int row = 0; row < rows; row++) {
         int base = app.mem_top + row * per, ry = grid.y + row * lh;
@@ -188,6 +190,8 @@ void panel_memory(Rect r) {
             }
         }
     }
+    ui_nav_skip(0);
+    if (ui.focus == FOCUS_MEM) r_frame(grid, mix(th.inset, th.acc, .5f));
     r_unclip();
 
     /* inspector */

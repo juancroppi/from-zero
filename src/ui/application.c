@@ -45,7 +45,41 @@ void app_init(void) {
     app_refresh_files();
 }
 
+static void collect(Z8Settings *s) {
+    z8_settings_default(s);
+    s->theme = app.theme; s->crt = app.crt; s->show_side = app.show_side; s->show_bytes = app.show_bytes;
+    s->cpu_animate = app.cpu_animate; s->mem_fmt = app.mem_fmt; s->lessons = app.lessons_done;
+    s->left_w = (int)(app.left_w + .5f); s->right_w = (int)(app.right_w + .5f); s->bottom_h = (int)(app.bottom_h + .5f);
+    for (int i = 0; i < z8_library_count() && i < (int)sizeof app.solved; i++)
+        if (app.solved[i]) z8_settings_mark_solved(s, z8_library_get(i)->id);
+}
+
+void app_settings_open(const char *path) {
+    Z8Settings s;
+    snprintf(app.settings_path, sizeof app.settings_path, "%s", path);
+    z8_settings_load(&s, path);
+    app.theme = s.theme; theme_set(app.theme);
+    app.crt = s.crt; app.show_side = s.show_side; app.show_bytes = s.show_bytes;
+    app.cpu_animate = s.cpu_animate; app.mem_fmt = s.mem_fmt; app.lessons_done = s.lessons;
+    app.left_w = (float)s.left_w; app.right_w = (float)s.right_w; app.bottom_h = (float)s.bottom_h;
+    for (int i = 0; i < z8_library_count() && i < (int)sizeof app.solved; i++)
+        app.solved[i] = (char)z8_settings_solved(&s, z8_library_get(i)->id);
+    collect(&s);
+    z8_settings_format(&s, app.saved_settings, sizeof app.saved_settings);
+}
+
+void app_settings_flush(void) {
+    if (!app.settings_path[0]) return;
+    Z8Settings s; char now[1024];
+    collect(&s);
+    z8_settings_format(&s, now, sizeof now);
+    if (!strcmp(now, app.saved_settings)) return;
+    memcpy(app.saved_settings, now, sizeof now); /* one attempt per change */
+    if (!z8_settings_save(&s, app.settings_path)) app_log(LOG_WARN, "Could not save settings to %s", app.settings_path);
+}
+
 void app_shutdown(void) {
+    app_settings_flush();
     z8_dbg_free(app.dbg); app.dbg = NULL;
     z8_program_free(app.live); app.live = NULL;
     ed_free();
@@ -98,7 +132,7 @@ void app_toggle_addr_break(uint16_t a) {
 }
 
 static void after_reset(void) {
-    app.step_acc = 0; app.frame_until = 0; app.cpu_phase = -1;
+    app.step_acc = 0; app.frame_until = 0; app.cpu_phase = -1; app.has_check = 0;
     memcpy(app.shown_r, CPU->regs.r, 4); app.shown_f = CPU->regs.flags;
 }
 
@@ -139,7 +173,7 @@ static void open_doc(const char *name, const char *path, const char *src, const 
     app.screen = SCR_WORK; app.view = VIEW_CODE; app.bottom = BOT_TERM;
     app.scroll[0] = app.scroll[1] = app.scroll[2] = app.scroll[3] = app.scroll[4] = 0;
     ui.focus = FOCUS_EDITOR;
-    app.tour = -1;
+    app.tour = -1; app.has_check = 0;
     z8_dbg_load(DBG, NULL);
     set_title();
 }
@@ -161,6 +195,7 @@ void app_load_example(int i) {
 
 static void load_path(const char *path) {
     char err[160];
+    if (strlen(path) >= sizeof app.path) { plat_error("The file path is too long."); return; }
     if (z8_has_ext(path, ".z8bin") || z8_has_ext(path, ".bin")) {
         int n; char *b = z8_read_file(path, &n);
         if (!b) { plat_error("Could not read the file."); return; }
@@ -170,7 +205,8 @@ static void load_path(const char *path) {
         char *src = z8_disasm_program(p);
         z8_program_free(p);
         if (!src) { plat_error("Out of memory."); return; }
-        const char *base = strrchr(path, '\\');
+        const char *base = strrchr(path, '\\'), *fwd = strrchr(path, '/');
+        if (fwd && (!base || fwd > base)) base = fwd;
         open_doc(base ? base + 1 : path, "", src, NULL);
         free(src);
         app_assemble();
@@ -224,6 +260,10 @@ void app_export(void) {
     if (p->high < p->low) { app_log(LOG_WARN, "Nothing to export"); return; }
     char path[1024];
     if (!plat_file_dialog(DLG_EXPORT, "program", path, sizeof path)) return;
+    if (!z8_has_ext(path, ".bin") && !z8_has_ext(path, ".lst") && !z8_has_ext(path, ".z8bin")) {
+        plat_error("Export files must end in .z8bin, .bin or .lst.");
+        return;
+    }
     int ok;
     if (z8_has_ext(path, ".bin")) ok = z8_write_file(path, p->image + p->low, p->high - p->low + 1);
     else if (z8_has_ext(path, ".lst")) {
@@ -255,23 +295,32 @@ static int ensure_ready(void) {
     return 1;
 }
 
+void app_check_challenge(void) {
+    if (!app.example || !app.example->goal[0]) return;
+    if ((app.stale || !DBG->prog) && !app_assemble()) return;
+    z8_challenge_check(app.example, DBG->prog, &app.check);
+    app.has_check = 1;
+    if (app.check.passed) {
+        app.solved[app.example - z8_library_get(0)] = 1;
+        app_log(LOG_OK, "%s", app.check.summary);
+    } else {
+        if (app.check.detail[0]) app_log(LOG_INFO, "%s", app.check.detail);
+        app_log(LOG_WARN, "%s", app.check.summary);
+    }
+}
+
 static void on_halt_state(void) {
     Z8Exec *e = &DBG->ex;
     switch (e->reason) {
     case STOP_FAULT: {
         int line = z8_line_for_addr(DBG->prog, CPU->fault_addr);
+        if (app.example && app.example->goal[0] && !app.stale) { z8_challenge_check(app.example, DBG->prog, &app.check); app.has_check = 1; }
         app_log(LOG_ERR, "%s at 0x%04X (line %d): %s", z8_fault_name(CPU->fault), CPU->fault_addr, line, CPU->fault_msg);
         break;
     }
     case STOP_HALT:
-        if (app.example && app.example->goal[0]) {
-            if (!strcmp(app.example->id, "c1_double") && DBG->op_hist[OP_MUL])
-                app_log(LOG_WARN, "This challenge asks you to double A without using MUL.");
-            else if (z8_example_goal_met(app.example, CPU->io.term)) {
-                app.solved[app.example - z8_library_get(0)] = 1;
-                app_log(LOG_OK, "Challenge solved: %s", app.example->name);
-            } else app_log(LOG_WARN, "Not quite. The output does not match the goal yet.");
-        } else app_log(LOG_INFO, "Halted after %llu instructions, %llu cycles%s",
+        if (app.example && app.example->goal[0]) app_check_challenge();
+        else app_log(LOG_INFO, "Halted after %llu instructions, %llu cycles%s",
                        (unsigned long long)CPU->instructions, (unsigned long long)CPU->cycles,
                        app.example && !strcmp(app.example->id, "benchmark") ? ". See INFO (Ctrl+6) for the breakdown." : "");
         break;
@@ -356,6 +405,7 @@ void app_tick(double dt) {
         app.live_pending = 0;
     }
     if (ed_breaks_changed) app_sync_breaks();
+    if (!ui.down) app_settings_flush();
 
     Z8Exec *e = &DBG->ex;
     if (!z8_exec_active(e)) return;

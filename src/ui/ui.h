@@ -9,7 +9,7 @@ enum { K_BACK = 8, K_TAB = 9, K_ENTER = 13, K_ESC = 27, K_SPACE = 32, K_PGUP = 3
        K_F1 = 112, K_F2, K_F3, K_F4, K_F5, K_F6, K_F7, K_F8, K_F9, K_F10, K_F11, K_F12 };
 
 enum { CUR_ARROW, CUR_IBEAM, CUR_HAND, CUR_SIZEWE, CUR_SIZENS };
-enum { FOCUS_NONE, FOCUS_EDITOR, FOCUS_TERM, FOCUS_MEM, FOCUS_FIELD };
+enum { FOCUS_NONE, FOCUS_EDITOR, FOCUS_TERM, FOCUS_MEM, FOCUS_FIELD, FOCUS_NAV };
 
 typedef struct {
     int mx, my, down, pressed, released, dbl, rpressed, wheel;
@@ -30,7 +30,17 @@ extern UI ui;
 void ui_begin(void);
 void ui_end(void);
 int ui_hover(Rect r);
-int ui_clicked(Rect r);
+int ui_clicked(Rect r);            /* also registers r as a keyboard stop */
+int ui_mouse_clicked(Rect r);      /* mouse only */
+/* Keyboard navigation. Every stop registers once per frame in drawing order. */
+void ui_nav_begin(int enabled);
+void ui_nav_group(int group);      /* Ctrl+Tab jumps between groups */
+void ui_nav_region(Rect r, int focus); /* a pane that owns the keyboard once entered */
+void ui_nav_skip(int skip);
+void ui_nav_offset(int n);         /* keeps identities stable in virtualized lists */
+void ui_nav_page(Rect area);       /* PgUp/PgDn scroll the largest pane inside area */
+int ui_nav_count(void);
+Rect ui_nav_rect(void);
 int ui_key(int k);                 /* consumes the key */
 int ui_keymod(int k, int ctrl, int shift);
 void ui_tip(Rect r, const char *fmt, ...);

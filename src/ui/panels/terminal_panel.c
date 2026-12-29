@@ -18,7 +18,8 @@ void draw_display(Rect r) {
             r_fill(c, on ? th.acc : off);
             if (on && cell >= 6) r_fill(inset(c, cell / 4), mix(th.acc, 0xFFFFFF, .35f));
         }
-    if (ui_clicked(d)) ui.focus = FOCUS_TERM;
+    if (app.view == VIEW_HW) ui_nav_region(d, FOCUS_TERM);
+    if (ui_mouse_clicked(d)) ui.focus = FOCUS_TERM;
     if (ui.focus == FOCUS_TERM) r_corners(inset(d, -S(7)), S(8), th.acc);
 }
 
@@ -36,7 +37,8 @@ static void terminal(Rect r) {
     Z8IO *io = &CPU->io;
     r_fill(r, 0x040706);
     int foc = ui.focus == FOCUS_TERM;
-    if (ui_clicked(r)) { ui.focus = FOCUS_TERM; foc = 1; }
+    ui_nav_region(r, FOCUS_TERM);
+    if (ui_mouse_clicked(r)) { ui.focus = FOCUS_TERM; foc = 1; }
     int cw = r_cw(FONT_CODE), lh = r_lh(FONT_CODE) + S(3);
     int cols = imax(10, (r.w - S(34)) / cw);
     static int starts[Z8_TERM_CAP + 1], lens[Z8_TERM_CAP + 1];
@@ -75,6 +77,7 @@ static void trace(Rect r) {
     int *off = &app.scroll[1];
     tail_scroll(r, off, t->count * lh + S(8), 1);
     r_clip(r);
+    ui_nav_offset(imax(0, *off / lh));
     for (int i = imax(0, *off / lh); i < t->count && i * lh < *off + r.h; i++) {
         const Z8TraceEntry *e = z8_trace_get(t, i);
         const Z8Activity *a = &e->act;

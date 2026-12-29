@@ -6,6 +6,8 @@
 #include "assembler/disassembler.h"
 #include "project/project.h"
 #include "project/library.h"
+#include "project/challenge.h"
+#include "project/settings.h"
 
 enum { SCR_BOOT, SCR_WELCOME, SCR_WORK };
 enum { VIEW_CODE, VIEW_CPU, VIEW_MEM, VIEW_DISASM, VIEW_HW, VIEW_INFO, VIEW_LEARN, VIEW_COUNT };
@@ -50,6 +52,11 @@ typedef struct {
     float reg_flash[4], flag_flash[5];
     uint8_t shown_r[4], shown_f;
     int menu_open;
+    unsigned lessons_done;
+    Z8ChallengeResult check;
+    int has_check;
+    char settings_path[1024];
+    char saved_settings[1024];
 } App;
 extern App app;
 #define DBG (app.dbg)
@@ -57,6 +64,10 @@ extern App app;
 
 void app_init(void);
 void app_shutdown(void);
+/* Load preferences from `path` and keep that file updated. */
+void app_settings_open(const char *path);
+void app_settings_flush(void);
+void app_check_challenge(void);
 void app_tick(double dt);
 int app_can_close(void);
 void app_log(int level, const char *f, ...);

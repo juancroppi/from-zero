@@ -32,7 +32,9 @@ void panel_disasm(Rect r) {
     }
     ui_scroll(r, off, nrows * lh + S(16));
     r_clip(r);
+    ui_nav_offset(imax(0, *off / lh));
     for (int i = imax(0, *off / lh); i < nrows && i * lh < *off + r.h; i++) {
+        if (p->map[rows[i]] == MAP_DATA) ui_nav_offset(1);
         uint16_t a = rows[i];
         int y = r.y + S(8) + i * lh - *off, x = r.x + S(30);
         Rect row = rect(r.x, y, r.w - S(10), lh);

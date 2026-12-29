@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(FromZero VERSION 1.0.0 LANGUAGES C ASM_NASM)
+project(FromZero VERSION 1.0.0 LANGUAGES C ASM_NASM RC)
 
 if(NOT WIN32)
   message(FATAL_ERROR "FROM ZERO targets Windows.")
@@ -43,7 +43,10 @@ add_library(zero8 STATIC
   src/debugger/debugger.c
   src/project/project.c
   src/project/library.c
+  src/project/challenge.c
+  src/project/settings.c
 )
+target_compile_definitions(zero8 PUBLIC FZ_VERSION="${PROJECT_VERSION}")
 target_include_directories(zero8 PUBLIC src)
 target_link_libraries(zero8 PUBLIC shell32)
 target_include_directories(zero8 PRIVATE asm)
@@ -61,9 +64,9 @@ target_sources(zero8 PRIVATE ${Z8_GEN})
 enable_testing()
 add_executable(zero8_tests
   tests/test_main.c tests/test_cpu.c tests/test_memory.c tests/test_instructions.c
-  tests/test_assembler.c tests/test_execution.c tests/test_library.c tests/test_audit.c)
+  tests/test_assembler.c tests/test_execution.c tests/test_library.c tests/test_audit.c tests/test_release.c)
 target_link_libraries(zero8_tests zero8)
-foreach(t cpu memory instructions assembler execution examples audit)
+foreach(t cpu memory instructions assembler execution examples audit release)
   add_test(NAME ${t} COMMAND zero8_tests ${t})
 endforeach()
 
@@ -98,3 +101,19 @@ list(REMOVE_ITEM Z8_UI_SRC src/main.c src/platform/windows/win32_platform.c)
 add_executable(fromzero_ui_tests ${Z8_UI_SRC} tests/test_ui.c)
 target_link_libraries(fromzero_ui_tests zero8 gdi32 user32 shell32 dwmapi)
 add_test(NAME ui COMMAND fromzero_ui_tests)
+
+# ---- Icon, manifest and version resources ----
+function(fz_resources target desc)
+  set(RC_NAME ${target})
+  set(RC_DESC ${desc})
+  set(rc ${CMAKE_BINARY_DIR}/generated/${target}.rc)
+  configure_file(res/version.rc.in ${rc} @ONLY)
+  set_source_files_properties(${rc} PROPERTIES OBJECT_DEPENDS
+    "${CMAKE_SOURCE_DIR}/res/fromzero.ico;${CMAKE_SOURCE_DIR}/res/fromzero.manifest")
+  target_sources(${target} PRIVATE ${rc})
+  if(MSVC)
+    target_sources(${target} PRIVATE res/fromzero.manifest)
+  endif()
+endfunction()
+fz_resources(FromZero "FROM ZERO - ZERO-8 computer laboratory")
+fz_resources(z8tool "FROM ZERO command-line tool")

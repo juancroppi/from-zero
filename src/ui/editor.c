@@ -246,7 +246,7 @@ static void handle_keys(void) {
         ins(t, n, 0); break;
     }
     case K_TAB: ins("    ", 4 - (a - lines[line_of(a)]) % 4, 0); break;
-    case K_ESC: anchor = cur; return;
+    case K_ESC: if (a == b) ui.focus = FOCUS_NONE; anchor = cur; return;
     default: return;
     }
     ui.key = 0;
@@ -320,14 +320,15 @@ void ed_draw(Rect r, const EdView *v) {
     int ml = my < 0 ? 0 : imin(my / line_h, nlines - 1);
     int mc = mx < 0 ? 0 : imin(mx / cw, line_len(ml));
     Rect gr = rect(r.x, r.y, gut, r.h);
+    ui_nav_region(r, FOCUS_EDITOR);
     if (ui_hover(gr)) {
         ui.cursor = CUR_HAND;
         const Z8Diag *d = diag_at(v->prog, ml + 1);
         if (d) ui_tip(gr, "Line %d: %s", ml + 1, d->msg); else ui_tip(gr, "Click to toggle a breakpoint (F9)");
-        if (ui_clicked(gr)) ed_toggle_break(ml + 1);
+        if (ui_mouse_clicked(gr)) ed_toggle_break(ml + 1);
     }
     if (ui_hover(text)) ui.cursor = CUR_IBEAM;
-    if (ui_clicked(text)) {
+    if (ui_mouse_clicked(text)) {
         ui.focus = FOCUS_EDITOR; focused = 1; want_col = -1;
         int p = lines[ml] + mc;
         if (ui.dbl) {

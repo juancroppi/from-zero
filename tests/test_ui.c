@@ -22,7 +22,9 @@ void plat_set_title(const char *t) { (void)t; }
 void plat_quit(void) {}
 void plat_projects_dir(char *o, int cap) { snprintf(o, (size_t)cap, "%s", dir); }
 int plat_list_files(const char *d, char names[][260], int max) { (void)d; (void)max; strcpy(names[0], "t.fzproj"); return 1; }
-void plat_open_folder(const char *d) { (void)d; }
+static int folders;
+void plat_open_folder(const char *d) { (void)d; folders++; }
+void plat_settings_path(char *o, int cap) { snprintf(o, (size_t)cap, "%s\\settings.ini", dir); }
 
 static int checks, fails;
 #define CHECK(c) do { checks++; if (!(c)) { fails++; printf("  FAIL %s:%d: %s\n", __FILE__, __LINE__, #c); } } while (0)
@@ -68,6 +70,86 @@ static void fuzz(int n) {
     }
     app.left_w = 230; app.right_w = 290; app.bottom_h = 230; app.show_side = app.show_bytes = 1; app.menu_open = 0; app.tour = -1;
     app.mem_fmt = 0; app.mem_follow = 0; app.speed = 6; app.isa_query[0] = 0;
+}
+
+/* Move keyboard focus to a labelled widget. */
+static int tab_to(const char *l) {
+    frame();
+    for (int i = 0; i < 200; i++) {
+        key(K_TAB, ui.focus == FOCUS_EDITOR, 0);
+        frame();
+        W *w = find(l); Rect f = ui_nav_rect();
+        if (w && f.w && f.x == w->r.x && f.y == w->r.y) return 1;
+    }
+    fails++; printf("  FAIL: cannot tab to '%s'\n", l); return 0;
+}
+
+static void release_features(void) {
+    load("addition");
+    app.speed = 0; key(K_F8, 0, 0); CHECK(ST == EX_RUNNING); key(K_F6, 0, 0); CHECK(ST == EX_PAUSED);
+    key(K_F8, 0, 0); CHECK(ST == EX_RUNNING); key(K_F8, 0, 0); CHECK(ST == EX_PAUSED); app.speed = 6;
+    set_dlg("t.fzproj"); key('S', 1, 0); set_dlg("u\xC3\xB1.z8asm"); key('S', 1, 1); CHECK(!strcmp(app.name, "u\xC3\xB1"));
+    int e0 = errors; set_dlg("t.fzproj"); key('E', 1, 0); CHECK(errors == e0 + 1); dlg_path[0] = 0;
+    click("FILES"); click("OPEN FOLDER"); CHECK(folders == 1); click("LIBRARY");
+
+    /* keyboard navigation */
+    load("addition");
+    ui.focus = FOCUS_EDITOR; ed_goto(1, 1); key(K_TAB, 0, 0); CHECK(ed_text()[0] == ' ' && ui.focus == FOCUS_EDITOR);
+    key('Z', 1, 0); app_assemble(); app.dirty = 0;
+    key(K_TAB, 1, 0); CHECK(ui.focus == FOCUS_NAV);
+    key(K_TAB, 1, 1); CHECK(ui.focus == FOCUS_NAV);
+    ui.focus = FOCUS_NONE; frame();
+    key(K_TAB, 0, 0); Rect a = ui_nav_rect(); CHECK(a.w > 0);
+    key(K_TAB, 0, 0); Rect b = ui_nav_rect(); CHECK(b.x != a.x);
+    key(K_TAB, 0, 1); CHECK(ui_nav_rect().x == a.x);
+    tab_to("STEP"); key(K_ENTER, 0, 0); CHECK(CPU->instructions == 1 && ui.focus == FOCUS_NAV);
+    key(K_SPACE, 0, 0); CHECK(CPU->instructions == 2);
+    tab_to("MEMORY"); key(K_ENTER, 0, 0); CHECK(app.view == VIEW_MEM);
+    for (int i = 0; i < 30 && ui.focus != FOCUS_MEM; i++) key(K_TAB, 0, 0);
+    CHECK(ui.focus == FOCUS_MEM);
+    int sel = app.mem_sel; key(K_RIGHT, 0, 0); CHECK(app.mem_sel == sel + 1);
+    key('1', 1, 0); CHECK(ui.focus == FOCUS_EDITOR);
+    key('6', 1, 0); frame(); CHECK(ui.focus == FOCUS_NONE);
+    key(K_PGDN, 0, 0); CHECK(app.scroll[6] > 0); key(K_PGUP, 0, 0); CHECK(app.scroll[6] == 0);
+    key('1', 1, 0); CHECK(ui.focus == FOCUS_EDITOR);
+    key(K_ESC, 0, 0); CHECK(ui.focus == FOCUS_NONE);
+    key(K_F12, 0, 0); CHECK(app.menu_open); key(K_UP, 0, 0); key(K_UP, 0, 0); key(K_ENTER, 0, 0); CHECK(app.theme == 1);
+    key(K_F12, 0, 0); CHECK(!app.menu_open);
+    /* every view offers stops, and focus scrolls into view */
+    for (int v = 0; v < VIEW_COUNT; v++) { app.view = v; frame(); CHECK(ui_nav_count() > 40); }
+    app.view = VIEW_CODE; app.side_scroll[0] = 0; ui.focus = FOCUS_EDITOR; frame();
+    ui.focus = FOCUS_NONE; key(K_TAB, 1, 0); key(K_TAB, 1, 0); key(K_TAB, 1, 0); key(K_TAB, 0, 1); frame(); frame();
+    CHECK(app.side_scroll[0] > 0 && ui_nav_rect().h > 0);
+    app.side_scroll[0] = 0;
+    app.screen = SCR_WELCOME; ui.focus = FOCUS_NONE; frame();
+    key(K_TAB, 0, 0); key(K_TAB, 0, 0); key(K_ENTER, 0, 0); CHECK(app.screen == SCR_WORK);
+
+    /* challenge feedback */
+    load("c1_double"); source("LDI A, 21\nLDI A, 42\nPRINT A\nHLT");
+    click("CHECK"); CHECK(app.has_check && !app.check.passed && strstr(app.status, "Hidden test"));
+    source("LDI A, 21\nl: JMP l"); click("RUN"); frame(); click("CHECK");
+    CHECK(ST == EX_PAUSED && strstr(app.status, "did not finish"));
+
+    /* persistence */
+    char cfg[600]; plat_settings_path(cfg, sizeof cfg); remove(cfg);
+    app_shutdown(); app_init(); app_settings_open(cfg); CHECK(app.theme == 0);
+    app.theme = 2; app.crt = 1; app.left_w = 300; app.lessons_done = 5; app.solved[26] = 1;
+    frame();
+    app_shutdown(); app_init(); app_settings_open(cfg);
+    CHECK(app.theme == 2 && !strcmp(th.name, theme_name(2)) && app.crt && app.left_w == 300 && app.lessons_done == 5 && app.solved[26]);
+    app_shutdown(); app_init();
+    z8_write_file(cfg, "\x01\x02junk", 6); app_settings_open(cfg); CHECK(app.theme == 0 && app.show_side);
+    remove(cfg); app.settings_path[0] = 0;
+
+    /* DPI scales */
+    load("sorting");
+    for (int i = 0; i < 4; i++) {
+        static const float sc[] = {1.25f, 1.5f, 1.75f, 2.0f}; float s = sc[i];
+        r_init(s); r_resize(S(1280), S(720));
+        for (int v = 0; v < VIEW_COUNT; v++) { app.view = v; frame(); }
+        W *w = find("RESET"); CHECK(w && w->r.x + w->r.w < g_w && w->r.h == S(30));
+    }
+    r_init(1); r_resize(1440, 900);
 }
 
 int main(int argc, char **argv) {
@@ -204,6 +286,8 @@ int main(int argc, char **argv) {
     app.dirty = 0; app_start_tour(); CHECK(app.tour == 0); app_new(); CHECK(app.tour == -1);
     load("c1_double"); int c1 = (int)(app.example - z8_library_get(0)); app.solved[c1] = 0;
     source("LDI A, 21\nLDI B, 2\nMUL A, B\nPRINT A\nHLT"); click("RUN"); settle(); CHECK(!app.solved[c1]);
+
+    release_features();
 
     int n = argc > 1 ? atoi(argv[1]) : 1500;
     fuzz(n);

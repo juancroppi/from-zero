@@ -1,6 +1,6 @@
 ; @name Challenge: Double It
 ; @level Challenge
-; @desc Register A holds 21. Double it without using MUL, then print the result.
+; @desc Register A is loaded with 21. Double it without using MUL, then print the result. Hidden tests load other values (0-127) into A.
 ; @expect Output: 42
 ; @concepts ADD or SHL
 ; @goal 42

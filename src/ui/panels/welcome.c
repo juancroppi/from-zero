@@ -196,7 +196,9 @@ static const struct { const char *title, *body; } lessons[] = {
      "Ctrl+S save           Ctrl+O open\n"
      "Ctrl+N new            Ctrl+E export\n"
      "Ctrl+1..7 views       Ctrl+B sidebar\n"
-     "Ctrl+/ comment        Ctrl+D duplicate line\n\n"
+     "Ctrl+/ comment        Ctrl+D duplicate line\n"
+     "Ctrl+Tab next pane    Tab next control\n"
+     "F12 open menu         Esc leave editor\n\n"
      "Lower the speed to watch a program run one instruction at a time. While paused you can click registers, "
      "bits and flags to change them."},
 };
@@ -214,7 +216,9 @@ void panel_learn(Rect r) {
         int sel = app.learn_page == i;
         if (sel) { r_fill(b, mix(th.panel, th.acc, .12f)); r_fill(rect(b.x, b.y, S(2), b.h), th.acc); }
         else if (ui_hover(b)) r_fill(b, th.panel2);
-        r_text_fit(FONT_UI, b.x + S(14), b.y + (b.h - r_lh(FONT_UI)) / 2, nav - S(20), lessons[i].title, sel ? th.acc : th.dim);
+        int done = app.lessons_done >> i & 1;
+        r_text_fit(FONT_UI, b.x + S(14), b.y + (b.h - r_lh(FONT_UI)) / 2, nav - S(done ? 52 : 20), lessons[i].title, sel ? th.acc : th.dim);
+        if (done) { r_text_r(FONT_SMALL, b.x + nav - S(14), b.y + (b.h - r_lh(FONT_SMALL)) / 2, "[x]", th.acc); ui_tip(b, "%s (completed)", lessons[i].title); }
         if (ui_hover(b)) ui.cursor = CUR_HAND;
         if (ui_clicked(b)) { app.learn_page = i; app.scroll[7] = 0; }
     }
@@ -225,11 +229,13 @@ void panel_learn(Rect r) {
     ui_scroll(body, &app.scroll[7], h + S(150));
     r_clip(body);
     int y = body.y + S(28) - app.scroll[7];
-    r_text(FONT_BIG, x, y, lessons[app.learn_page].title, th.acc);
+    const char *title = lessons[app.learn_page].title;
+    if (r_text_w(FONT_BIG, title) <= w) r_text(FONT_BIG, x, y, title, th.acc);
+    else r_text_fit(FONT_BOLD, x, y + S(4), w, title, th.acc);
     y += S(48);
     y += r_wrap(FONT_CODE, x, y, w, lessons[app.learn_page].body, th.text, 1) + S(20);
-    if (app.learn_page < NLESSONS - 1) { if (ui_button(rect(x, y, S(120), S(30)), "NEXT >", BTN_PRIMARY)) { app.learn_page++; app.scroll[7] = 0; } }
-    else if (ui_button(rect(x, y, S(180), S(30)), "TRY A PROGRAM", BTN_PRIMARY)) app.view = VIEW_CODE;
+    if (app.learn_page < NLESSONS - 1) { if (ui_button(rect(x, y, S(120), S(30)), "NEXT >", BTN_PRIMARY)) { app.lessons_done |= 1u << app.learn_page; app.learn_page++; app.scroll[7] = 0; } }
+    else if (ui_button(rect(x, y, S(180), S(30)), "TRY A PROGRAM", BTN_PRIMARY)) { app.lessons_done |= 1u << app.learn_page; app.view = VIEW_CODE; }
     r_unclip();
 }
 

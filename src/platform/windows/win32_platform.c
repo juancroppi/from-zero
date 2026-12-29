@@ -90,8 +90,17 @@ int plat_file_dialog(DlgKind kind, const char *initial, char *out, int cap) {
         }
         ok = GetSaveFileNameW(&o);
     }
-    if (ok) to_u(file, out, cap);
-    return ok;
+    if (!ok) {
+        DWORD err = CommDlgExtendedError();
+        if (err) {
+            char m[96]; snprintf(m, sizeof m, "The file dialog failed (error 0x%04lX).", (unsigned long)err);
+            plat_error(m);
+        }
+        return 0;
+    }
+    to_u(file, out, cap);
+    if (!out[0]) { plat_error("The file path is too long."); return 0; }
+    return 1;
 }
 
 int plat_confirm_save(const char *name) {
@@ -106,8 +115,29 @@ void plat_error(const char *msg) { wchar_t w[512]; to_w(msg, w, 512); MessageBox
 void plat_set_title(const char *t) { wchar_t w[256]; to_w(t, w, 256); SetWindowTextW(fz_hwnd, w); }
 void plat_quit(void) { PostMessageW(fz_hwnd, WM_CLOSE, 0, 0); }
 
+/* FROMZERO_HOME relocates projects and settings (portable use and testing). */
+static int home_override(wchar_t *w, const wchar_t *leaf) {
+    DWORD n = GetEnvironmentVariableW(L"FROMZERO_HOME", w, MAX_PATH);
+    if (!n || n >= MAX_PATH) return 0;
+    CreateDirectoryW(w, NULL);
+    wcscat(w, leaf);
+    return 1;
+}
+
+void plat_settings_path(char *out, int cap) {
+    wchar_t w[MAX_PATH + 32];
+    if (!home_override(w, L"\\settings.ini")) {
+        if (FAILED(SHGetFolderPathW(NULL, CSIDL_LOCAL_APPDATA, NULL, 0, w))) { out[0] = 0; return; }
+        wcscat(w, L"\\FromZero");
+        CreateDirectoryW(w, NULL);
+        wcscat(w, L"\\settings.ini");
+    }
+    to_u(w, out, cap);
+}
+
 void plat_projects_dir(char *out, int cap) {
     wchar_t w[MAX_PATH + 32];
+    if (home_override(w, L"\\projects")) { CreateDirectoryW(w, NULL); to_u(w, out, cap); return; }
     if (FAILED(SHGetFolderPathW(NULL, CSIDL_PERSONAL, NULL, 0, w))) wcscpy(w, L".");
     wcscat(w, L"\\FromZero");
     CreateDirectoryW(w, NULL);
@@ -134,4 +164,7 @@ int plat_list_files(const char *dir, char names[][260], int max) {
     return n;
 }
 
-void plat_open_folder(const char *dir) { wchar_t w[1024]; to_w(dir, w, 1024); ShellExecuteW(fz_hwnd, L"open", w, NULL, NULL, SW_SHOWNORMAL); }
+void plat_open_folder(const char *dir) {
+    wchar_t w[1024]; to_w(dir, w, 1024);
+    if ((INT_PTR)ShellExecuteW(fz_hwnd, L"open", w, NULL, NULL, SW_SHOWNORMAL) <= 32) plat_error("Could not open the projects folder.");
+}

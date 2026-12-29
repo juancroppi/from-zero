@@ -39,7 +39,7 @@ static void build_font(Font *f, int size, int weight) {
     f->cw = tm.tmAveCharWidth; f->lh = tm.tmHeight; f->gw = f->cw + 4;
     BITMAPINFO bi; memset(&bi, 0, sizeof bi);
     bi.bmiHeader.biSize = sizeof bi.bmiHeader;
-    int W = f->gw * 96, H = f->lh;
+    int W = f->gw * 192, H = f->lh;
     bi.bmiHeader.biWidth = W; bi.bmiHeader.biHeight = -H; bi.bmiHeader.biPlanes = 1; bi.bmiHeader.biBitCount = 32;
     uint32_t *bits;
     HBITMAP b = CreateDIBSection(d, &bi, DIB_RGB_COLORS, (void **)&bits, NULL, 0);
@@ -47,12 +47,12 @@ static void build_font(Font *f, int size, int weight) {
     SelectObject(d, b);
     memset(bits, 0, (size_t)W * H * 4);
     SetBkMode(d, TRANSPARENT); SetTextColor(d, RGB(255, 255, 255));
-    for (int i = 0; i < 95; i++) { wchar_t ch = (wchar_t)(32 + i); TextOutW(d, i * f->gw + 1, 0, &ch, 1); }
+    for (int i = 0; i < 191; i++) { wchar_t ch = (wchar_t)(i < 95 ? 32 + i : 160 + i - 95); TextOutW(d, i * f->gw + 1, 0, &ch, 1); }
     GdiFlush();
     free(f->g);
     f->g = malloc((size_t)W * H);
     if (!f->g) abort();
-    for (int i = 0; i < 95; i++)
+    for (int i = 0; i < 191; i++)
         for (int y = 0; y < H; y++)
             for (int x = 0; x < f->gw; x++) f->g[(i * H + y) * f->gw + x] = (uint8_t)(bits[y * W + i * f->gw + x] >> 8);
     DeleteDC(d); DeleteObject(b); DeleteObject(hf);
@@ -224,19 +224,30 @@ void r_vignette(Rect b) {
 
 int r_cw(int f) { return fonts[f].cw; }
 int r_lh(int f) { return fonts[f].lh; }
-int r_text_w(int f, const char *s) { return (int)strlen(s) * fonts[f].cw; }
+/* Decodes one UTF-8 sequence to a Latin-1 glyph code ('?' for anything else). */
+static int utf8_next(const char *s, int n, int *adv) {
+    int c = (unsigned char)s[0], k = c >= 0xF0 && c < 0xF8 ? 4 : c >= 0xE0 && c < 0xF0 ? 3 : c >= 0xC2 && c < 0xE0 ? 2 : 1;
+    *adv = 1;
+    if (c < 128) return c;
+    if (k == 1 || k > n) return '?';
+    for (int i = 1; i < k; i++) if (((unsigned char)s[i] & 0xC0) != 0x80) return '?';
+    *adv = k;
+    return c <= 0xC3 ? (c & 3) << 6 | ((unsigned char)s[1] & 63) : '?';
+}
+static int utf8_len(const char *s, int n) { int k = 0, a; for (int i = 0; i < n; i += a, k++) utf8_next(s + i, n - i, &a); return k; }
+int r_text_w(int f, const char *s) { return utf8_len(s, (int)strlen(s)) * fonts[f].cw; }
 
 static void glyphs(int fi, int x, int y, const char *s, int n, Color c, int add) {
     Font *f = &fonts[fi];
     if (y >= clip.y + clip.h || y + f->lh <= clip.y) return;
     int y0 = imax(0, clip.y - y), y1 = imin(f->lh, clip.y + clip.h - y);
-    for (int i = 0; i < n; i++, x += f->cw) {
+    for (int i = 0, adv = 1; i < n; i += adv, x += f->cw) {
         if (x >= clip.x + clip.w) break;
+        int ch = utf8_next(s + i, n - i, &adv);
         if (x + f->gw < clip.x) continue;
-        int ch = (unsigned char)s[i];
         if (ch == ' ') continue;
-        if (ch < 32 || ch > 126) ch = '?';
-        const uint8_t *g = f->g + (ch - 32) * f->lh * f->gw;
+        if (ch < 32 || (ch > 126 && ch < 160)) ch = '?';
+        const uint8_t *g = f->g + (ch < 160 ? ch - 32 : ch - 160 + 95) * f->lh * f->gw;
         int gx = x - 1, a0 = imax(0, clip.x - gx), a1 = imin(f->gw, clip.x + clip.w - gx);
         for (int yy = y0; yy < y1; yy++) {
             const uint8_t *row = g + yy * f->gw;
@@ -249,7 +260,7 @@ static void glyphs(int fi, int x, int y, const char *s, int n, Color c, int add)
         }
     }
 }
-int r_textn(int f, int x, int y, const char *s, int n, Color c) { glyphs(f, x, y, s, n, c, 0); return n * fonts[f].cw; }
+int r_textn(int f, int x, int y, const char *s, int n, Color c) { glyphs(f, x, y, s, n, c, 0); return utf8_len(s, n) * fonts[f].cw; }
 int r_text(int f, int x, int y, const char *s, Color c) { return r_textn(f, x, y, s, (int)strlen(s), c); }
 int r_textf(int f, int x, int y, Color c, const char *fmt, ...) {
     char b[512]; va_list ap; va_start(ap, fmt); vsnprintf(b, sizeof b, fmt, ap); va_end(ap);
@@ -269,11 +280,13 @@ void r_text_c(int f, Rect r, const char *s, Color c) {
 }
 void r_text_r(int f, int right, int y, const char *s, Color c) { r_text(f, right - r_text_w(f, s), y, s, c); }
 void r_text_fit(int f, int x, int y, int maxw, const char *s, Color c) {
-    int n = (int)strlen(s), m = maxw / fonts[f].cw;
+    int len = (int)strlen(s), n = utf8_len(s, len), m = maxw / fonts[f].cw;
     if (m <= 0) return;
-    if (n <= m) { r_textn(f, x, y, s, n, c); return; }
-    if (m < 3) { r_textn(f, x, y, s, m, c); return; }
-    r_textn(f, x, y, s, m - 2, c);
+    if (n <= m) { r_textn(f, x, y, s, len, c); return; }
+    int keep = m < 3 ? m : m - 2, b = 0, a;
+    for (int i = 0; i < keep; i++, b += a) utf8_next(s + b, len - b, &a);
+    r_textn(f, x, y, s, b, c);
+    if (m < 3) return;
     r_text(f, x + (m - 2) * fonts[f].cw, y, "..", c);
 }
 int r_wrap(int f, int x, int y, int w, const char *s, Color c, int draw) {

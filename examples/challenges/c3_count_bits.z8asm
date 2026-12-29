@@ -1,6 +1,6 @@
 ; @name Challenge: Count the Bits
 ; @level Challenge
-; @desc Count how many bits are set in the value stored at 'value' and print the count.
+; @desc Count how many bits are set in the value stored at 'value' and print the count. Hidden tests put other bytes in 'value'.
 ; @expect Output: 6
 ; @concepts Shifts, carry flag
 ; @goal 6

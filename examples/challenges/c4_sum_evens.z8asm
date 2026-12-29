@@ -1,6 +1,6 @@
 ; @name Challenge: Sum of Evens
 ; @level Challenge
-; @desc Add up only the even numbers in the array and print the total.
+; @desc Add up only the even numbers in the array and print the total. Hidden tests put other numbers in the 7 bytes at 'nums' (totals stay below 256).
 ; @expect Output: 60
 ; @concepts Arrays, TEST, conditional jumps
 ; @goal 60

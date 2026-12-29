@@ -1,6 +1,6 @@
 ; @name Challenge: Countdown
 ; @level Challenge
-; @desc Print a countdown from 5 to 1, one number per line, followed by "Liftoff!".
+; @desc Print a countdown from A down to 1, one number per line, followed by "Liftoff!". A starts at 5; hidden tests try other values from 1 to 20.
 ; @expect Output: 5 4 3 2 1 on separate lines, then Liftoff!
 ; @concepts Loops, DEC, JNZ
 ; @goal 5\n4\n3\n2\n1\nLiftoff!
