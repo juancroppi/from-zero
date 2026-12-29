@@ -1,0 +1,13 @@
+; @name Desafío: Duplicar
+; @level Desafío
+; @desc El registro A se carga con 21. Duplicalo sin usar MUL e imprimí el resultado. Las pruebas ocultas cargan otros valores (0-127) en A.
+; @expect Salida: 42
+; @concepts ADD o SHL
+; @goal 42
+
+start:
+    LDI A, 21
+    ; TODO: duplicar A
+
+    PRINT A
+    HLT

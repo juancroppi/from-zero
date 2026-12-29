@@ -1,10 +1,12 @@
 #include "library.h"
 #include "project.h"
+#include "i18n/i18n.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-static Z8Example *lib;
+static Z8Example *lib, *langs[2];
+static int cur_lang = Z8_LANG_EN;
 
 static void field(char *dst, size_t n, const char *v) {
     size_t k = strlen(dst);
@@ -47,12 +49,26 @@ void z8_example_parse(const char *text, Z8Example *e) {
 static void init(void) {
     if (lib) return;
     lib = calloc((size_t)z8_embedded_count + 1, sizeof *lib);
-    if (!lib) abort();
+    langs[Z8_LANG_EN] = calloc((size_t)z8_embedded_count + 1, sizeof *lib);
+    langs[Z8_LANG_ES] = calloc((size_t)z8_embedded_count + 1, sizeof *lib);
+    if (!lib || !langs[0] || !langs[1]) abort();
     for (int i = 0; i < z8_embedded_count; i++) {
-        lib[i].id = z8_embedded[i].id;
-        lib[i].group = z8_embedded[i].group;
-        z8_example_parse(z8_embedded[i].text, &lib[i]);
+        const Z8EmbeddedExample *x = &z8_embedded[i];
+        Z8Example *en = &langs[Z8_LANG_EN][i], *es = &langs[Z8_LANG_ES][i];
+        en->id = x->id; en->group = x->group;
+        z8_example_parse(x->text, en);
+        if (x->text_es) { es->id = x->id; es->group = x->group; z8_example_parse(x->text_es, es); }
+        else *es = *en;
     }
+    memcpy(lib, langs[cur_lang], (size_t)z8_embedded_count * sizeof *lib);
+}
+
+void z8_library_set_lang(int lang) {
+    lang = lang == Z8_LANG_ES ? Z8_LANG_ES : Z8_LANG_EN;
+    init();
+    if (lang == cur_lang) return;
+    cur_lang = lang;
+    memcpy(lib, langs[lang], (size_t)z8_embedded_count * sizeof *lib);
 }
 
 int z8_library_count(void) { return z8_embedded_count; }

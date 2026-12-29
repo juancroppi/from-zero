@@ -10,29 +10,31 @@ static int boot_ok[8], nboot;
 static double boot_t0 = -1;
 
 static void post(const char *name, int ok, const char *detail) {
-    snprintf(boot_lines[nboot], 80, "%-22s %s", name, detail);
+    int pad = 22; /* %-22s counts bytes; compensate for two-byte UTF-8 letters */
+    for (const char *c = name; *c; c++) if (((unsigned char)*c & 0xC0) == 0x80) pad++;
+    snprintf(boot_lines[nboot], 80, "%-*s %s", pad, name, detail);
     boot_ok[nboot++] = ok;
 }
 
 static void run_post(void) {
     Z8Machine *m = malloc(sizeof *m);
     char d[48];
-    if (!m) { post("SELF TEST", 0, "out of memory"); return; }
+    if (!m) { post(TR("SELF TEST"), 0, TR("out of memory")); return; }
     z8_machine_reset(m);
     int ok = 1;
     for (int a = 0; a < Z8_RESERVED_BASE; a += 251) {
         uint8_t v; z8_bus_write(m, (uint32_t)a, (uint8_t)(a ^ 0x5A));
         ok &= z8_bus_read(m, (uint32_t)a, &v) && v == (uint8_t)(a ^ 0x5A);
     }
-    snprintf(d, sizeof d, "%d KB", Z8_RESERVED_BASE / 1024); post("RAM CHECK", ok, d);
+    snprintf(d, sizeof d, "%d KB", Z8_RESERVED_BASE / 1024); post(TR("RAM CHECK"), ok, d);
     ok = 1;
     for (int i = 0; i < 256; i++) ok &= Z8_ALU_VALUE(z8_alu_add((uint32_t)i, 0x37, 0)) == (uint8_t)(i + 0x37);
-    post("ALU (x86-64 NATIVE)", ok, "ADD/SUB/MUL");
-    snprintf(d, sizeof d, "%d opcodes", OP_COUNT); post("INSTRUCTION DECODER", z8_isa_lookup(0x4A) != NULL, d);
-    snprintf(d, sizeof d, "CRC %04X", z8_mem_checksum(m->mem.data + Z8_ROM_BASE, 256)); post("SYSTEM ROM", m->mem.data[Z8_ROM_BASE] == 'Z', d);
+    post(TR("ALU (x86-64 NATIVE)"), ok, "ADD/SUB/MUL");
+    snprintf(d, sizeof d, TR("%d opcodes"), OP_COUNT); post(TR("INSTRUCTION DECODER"), z8_isa_lookup(0x4A) != NULL, d);
+    snprintf(d, sizeof d, "CRC %04X", z8_mem_checksum(m->mem.data + Z8_ROM_BASE, 256)); post(TR("SYSTEM ROM"), m->mem.data[Z8_ROM_BASE] == 'Z', d);
     z8_io_write(&m->io, PORT_LED, 0xA5);
-    snprintf(d, sizeof d, "%d ports", PORT_COUNT); post("I/O BUS", z8_peek(m, Z8_MMIO_BASE + PORT_LED) == 0xA5, d);
-    snprintf(d, sizeof d, "%d programs", z8_library_count()); post("PROGRAM LIBRARY", z8_library_count() > 0, d);
+    snprintf(d, sizeof d, TR("%d ports"), PORT_COUNT); post(TR("I/O BUS"), z8_peek(m, Z8_MMIO_BASE + PORT_LED) == 0xA5, d);
+    snprintf(d, sizeof d, TR("%d programs"), z8_library_count()); post(TR("PROGRAM LIBRARY"), z8_library_count() > 0, d);
     free(m);
 }
 
@@ -43,11 +45,11 @@ void screen_boot(void) {
     r_fill(all, 0x030504);
     int x = g_w / 2 - S(220), y = g_h / 2 - S(130);
     r_text_glow(FONT_BIG, x, y, "ZERO-8 BIOS", th.acc);
-    r_text(FONT_UI, x, y + S(32), "Power-on self test", th.dim);
+    r_text(FONT_UI, x, y + S(32), TR("Power-on self test"), th.dim);
     int shown = imin(nboot, (int)(t / 0.16));
     for (int i = 0; i < shown; i++) {
         r_text(FONT_CODE, x, y + S(76) + i * S(26), boot_lines[i], th.text);
-        r_text_r(FONT_CODE, x + S(440), y + S(76) + i * S(26), boot_ok[i] ? "[ OK ]" : "[FAIL]", boot_ok[i] ? th.acc : th.err);
+        r_text_r(FONT_CODE, x + S(440), y + S(76) + i * S(26), boot_ok[i] ? "[ OK ]" : TR("[FAIL]"), boot_ok[i] ? th.acc : th.err);
     }
     r_scanlines(all, 70);
     ui.animating = 1;
@@ -83,7 +85,7 @@ static void chip(int cx, int cy, int s) {
     r_glow_rect(c, S(30), th.acc, 40);
     r_fill(c, th.panel); r_frame(c, th.acc); r_frame(inset(c, S(8)), th.line2);
     r_text_c(FONT_BIG, rect(c.x, c.y + s / 2 - S(30), s, S(30)), "ZERO-8", th.acc);
-    r_text_c(FONT_SMALL, rect(c.x, c.y + s / 2 + S(4), s, S(16)), "8-BIT CPU", th.dim);
+    r_text_c(FONT_SMALL, rect(c.x, c.y + s / 2 + S(4), s, S(16)), TR("8-BIT CPU"), th.dim);
     r_text_c(FONT_SMALL, rect(c.x, c.y + s / 2 + S(22), s, S(16)), fmt("%d OPS / 64K", OP_COUNT), th.faint);
 }
 
@@ -98,11 +100,11 @@ void screen_welcome(void) {
     int y = imax(S(20), (g_h - total) / 2);
     r_text_glow(FONT_TITLE, x - S(4), y, "FROM ZERO", th.acc);
     y += r_lh(FONT_TITLE) + S(4);
-    r_text(FONT_BOLD, x, y, "A  J O U R N E Y  I N T O  T H E  M A C H I N E", th.acc2);
+    r_text(FONT_BOLD, x, y, TR("A  J O U R N E Y  I N T O  T H E  M A C H I N E"), th.acc2);
     y += S(40);
-    r_text(FONT_UI, x, y, "Explore the architecture.", th.text); y += S(20);
-    r_text(FONT_UI, x, y, "Write your first instruction.", th.text); y += S(20);
-    r_text(FONT_UI, x, y, "Execute your first program.", th.text); y += S(42);
+    r_text(FONT_UI, x, y, TR("Explore the architecture."), th.text); y += S(20);
+    r_text(FONT_UI, x, y, TR("Write your first instruction."), th.text); y += S(20);
+    r_text(FONT_UI, x, y, TR("Execute your first program."), th.text); y += S(42);
     int pick = -1;
     static const char *it[5][2] = {
         {"START THE GUIDED TOUR", "Run your first program, step by step"},
@@ -111,12 +113,18 @@ void screen_welcome(void) {
         {"OPEN PROGRAM", "Load a project, source or binary"},
         {"LEARN THE ARCHITECTURE", "How the CPU, memory and I/O work"}};
     for (int i = 0; i < 5; i++) {
-        if (menu_item(rect(x, y, w, ih), fmt("0%d", i + 1), it[i][0], it[i][1]) || ui_key('1' + i)) pick = i;
+        if (menu_item(rect(x, y, w, ih), fmt("0%d", i + 1), TR(it[i][0]), TR(it[i][1])) || ui_key('1' + i)) pick = i;
         y += ih + S(8);
     }
     if (ui_key(K_ENTER)) pick = 0;
     if (wide) chip(g_w / 2 + S(270), g_h / 2, S(200));
-    r_text_c(FONT_SMALL, rect(0, g_h - S(36), g_w, S(20)), "Press 1-5 to choose", th.faint);
+    r_text_c(FONT_SMALL, rect(0, g_h - S(36), g_w, S(20)), TR("Press 1-5 to choose"), th.faint);
+
+    /* language selector, drawn after the menu so keyboard order is unchanged */
+    Rect les = rect(g_w - S(196), S(16), S(88), S(28)), len = rect(g_w - S(104), S(16), S(88), S(28));
+    r_text_r(FONT_SMALL, les.x - S(12), les.y + (les.h - r_lh(FONT_SMALL)) / 2, "Idioma / Language", th.dim);
+    if (ui_button(les, "Español", z8_lang() == Z8_LANG_ES ? BTN_ACTIVE : BTN_NORMAL)) app_set_lang(Z8_LANG_ES);
+    if (ui_button(len, "English", z8_lang() == Z8_LANG_EN ? BTN_ACTIVE : BTN_NORMAL)) app_set_lang(Z8_LANG_EN);
     switch (pick) {
     case 0: app_start_tour(); break;
     case 1: app_load_example(0); app.side = SIDE_EXAMPLES; app.show_side = 1; break;
@@ -204,9 +212,87 @@ static const struct { const char *title, *body; } lessons[] = {
 };
 #define NLESSONS (int)(sizeof lessons / sizeof *lessons)
 
+static const struct { const char *title, *body; } lessons_es[NLESSONS] = {
+    {"¿Qué es una computadora?",
+     "En esencia, una computadora es una máquina que repite tres pasos muy rápido: busca una instrucción en memoria, "
+     "decodifica lo que significa y la ejecuta.\n\n"
+     "ZERO-8 es una computadora pequeña pero completa. Tiene un procesador (CPU), 64 kilobytes de memoria y algunos "
+     "dispositivos, como una terminal de texto, un teclado, ocho LEDs y una pantalla de píxeles.\n\n"
+     "Todo lo que ves en esta aplicación es el estado real de esa máquina."},
+    {"Bits, bytes y hex",
+     "Un bit es un único 0 o 1. Ocho bits forman un byte, que puede guardar cualquier número del 0 al 255.\n\n"
+     "El binario es largo de leer, así que se usa hexadecimal (base 16). Cada dígito hex representa cuatro bits:\n\n"
+     "    decimal 181  =  binario 1011 0101  =  hex 0xB5\n\n"
+     "En el ensamblador podés escribir 181, 0b10110101 o 0xB5. Todos representan el mismo byte. "
+     "Los mismos bits también se pueden leer como un número con signo (-75) o como un carácter."},
+    {"Registros",
+     "Los registros son pequeños espacios de almacenamiento dentro de la CPU. ZERO-8 tiene cuatro registros de "
+     "propósito general de 8 bits: A, B, C y D.\n\n"
+     "    LDI A, 10     ; pone 10 en A\n"
+     "    MOV B, A      ; copia A en B\n"
+     "    ADD A, B      ; A = A + B\n\n"
+     "Dos registros de 16 bits mantienen el rumbo de la máquina. PC, el contador de programa, apunta a la próxima "
+     "instrucción. SP, el puntero de pila, apunta a la cima de la pila."},
+    {"Banderas y decisiones",
+     "Después de una operación aritmética, la CPU anota datos sobre el resultado en banderas de un bit:\n\n"
+     "    Z  el resultado fue cero\n"
+     "    C  hubo acarreo o préstamo sin signo\n"
+     "    N  el bit 7 del resultado vale 1\n"
+     "    V  hubo desbordamiento con signo\n"
+     "    I  las interrupciones están habilitadas\n\n"
+     "Los saltos condicionales leen estas banderas. CMP A, 5 seguido de JZ equal salta solo cuando A vale 5. "
+     "Así se construye cada condicional y cada bucle."},
+    {"Memoria",
+     "La memoria es una fila de 65.536 bytes numerados. Cada número es una dirección.\n\n"
+     "    0x0000-0x7BFF  RAM general\n"
+     "    0x7C00-0x7FFF  pila\n"
+     "    0x8000-0xBFFF  programa y datos\n"
+     "    0xC000-0xCFFF  RAM de expansión\n"
+     "    0xD000-0xEFFF  reservada (acceder provoca un fallo)\n"
+     "    0xF000-0xF07F  memoria de video\n"
+     "    0xF080-0xF08B  registros de E/S\n"
+     "    0xFF00-0xFFFF  ROM del sistema (solo lectura)\n\n"
+     "Usá LDM A, [dir] para cargar y STM [dir], A para guardar. [table+B] suma el registro B a la dirección."},
+    {"La pila y las llamadas",
+     "La pila es una zona de memoria donde lo último que entra es lo primero que sale. PUSH pone un byte arriba y POP lo saca.\n\n"
+     "CALL apila la dirección de la instrucción siguiente y salta a una subrutina. RET desapila esa dirección "
+     "y continúa donde había quedado quien llamó.\n\n"
+     "Desapilar de una pila vacía o apilar en una llena detiene la CPU con un fallo."},
+    {"Entrada y salida",
+     "Los dispositivos están conectados a puertos numerados. OUT escribe un byte en un puerto e IN lee uno.\n\n"
+     "    OUT A, TEXT   ; imprime un carácter\n"
+     "    IN  A, KEY    ; lee una tecla, 0 si no hay\n"
+     "    OUT A, LED    ; enciende los LEDs\n\n"
+     "PRINT e INPUT son atajos: PRINT muestra una cadena o un número, e INPUT espera una tecla. "
+     "La vista Hardware lista todos los puertos."},
+    {"Ensamblador y bytes",
+     "La CPU solo entiende números. El ensamblador traduce cada línea que escribís a bytes:\n\n"
+     "    LDI A, 10   ->  02 00 0A\n\n"
+     "02 es el opcode de LDI, 00 selecciona el registro A y 0A es el valor 10. "
+     "La columna junto al editor muestra estos bytes.\n\n"
+     "Las directivas controlan el ensamblador: .org fija la dirección, .db guarda bytes, .asciz guarda una cadena "
+     "y NOMBRE = valor define una constante. Los comentarios empiezan con punto y coma."},
+    {"Depuración",
+     "F5 ejecutar / pausar    F7 ensamblar\n"
+     "F11 paso a paso         F10 pasar por encima\n"
+     "Shift+F11 salir de sub. Ctrl+R reiniciar\n"
+     "F9 punto de interrup.   Shift+F5 detener\n"
+     "F1 ayuda de instr.      Ctrl+G ir a dirección\n"
+     "Ctrl+S guardar          Ctrl+O abrir\n"
+     "Ctrl+N nuevo            Ctrl+E exportar\n"
+     "Ctrl+1..7 vistas        Ctrl+B panel lateral\n"
+     "Ctrl+/ comentar         Ctrl+D duplicar línea\n"
+     "Ctrl+Tab otro panel     Tab otro control\n"
+     "F12 abrir menú          Esc salir del editor\n\n"
+     "Bajá la velocidad para ver un programa ejecutarse de a una instrucción. En pausa podés hacer clic en "
+     "registros, bits y banderas para cambiarlos."},
+};
+#define L_TITLE(i) TR2(lessons[i].title, lessons_es[i].title)
+#define L_BODY(i) TR2(lessons[i].body, lessons_es[i].body)
+
 void panel_learn(Rect r) {
     r_fill(r, th.inset);
-    int nav = S(210);
+    int nav = z8_lang() == Z8_LANG_ES && r.w > S(700) ? S(260) : S(210);
     r_fill(rect(r.x, r.y, nav, r.h), th.panel); r_vline(r.x + nav, r.y, r.h, th.line);
     Rect nv = rect(r.x, r.y, nav, r.h);
     ui_scroll(nv, &app.scroll[9], NLESSONS * S(32) + S(20));
@@ -217,25 +303,25 @@ void panel_learn(Rect r) {
         if (sel) { r_fill(b, mix(th.panel, th.acc, .12f)); r_fill(rect(b.x, b.y, S(2), b.h), th.acc); }
         else if (ui_hover(b)) r_fill(b, th.panel2);
         int done = app.lessons_done >> i & 1;
-        r_text_fit(FONT_UI, b.x + S(14), b.y + (b.h - r_lh(FONT_UI)) / 2, nav - S(done ? 52 : 20), lessons[i].title, sel ? th.acc : th.dim);
-        if (done) { r_text_r(FONT_SMALL, b.x + nav - S(14), b.y + (b.h - r_lh(FONT_SMALL)) / 2, "[x]", th.acc); ui_tip(b, "%s (completed)", lessons[i].title); }
+        r_text_fit(FONT_UI, b.x + S(14), b.y + (b.h - r_lh(FONT_UI)) / 2, nav - S(done ? 52 : 20), L_TITLE(i), sel ? th.acc : th.dim);
+        if (done) { r_text_r(FONT_SMALL, b.x + nav - S(14), b.y + (b.h - r_lh(FONT_SMALL)) / 2, "[x]", th.acc); ui_tip(b, TR("%s (completed)"), L_TITLE(i)); }
         if (ui_hover(b)) ui.cursor = CUR_HAND;
         if (ui_clicked(b)) { app.learn_page = i; app.scroll[7] = 0; }
     }
     r_unclip();
     Rect body = rect(r.x + nav + 1, r.y, r.w - nav - 1, r.h);
     int w = imin(body.w - S(60), S(640)), x = body.x + S(30);
-    int h = r_wrap(FONT_CODE, 0, 0, w, lessons[app.learn_page].body, 0, 0);
+    int h = r_wrap(FONT_CODE, 0, 0, w, L_BODY(app.learn_page), 0, 0);
     ui_scroll(body, &app.scroll[7], h + S(150));
     r_clip(body);
     int y = body.y + S(28) - app.scroll[7];
-    const char *title = lessons[app.learn_page].title;
+    const char *title = L_TITLE(app.learn_page);
     if (r_text_w(FONT_BIG, title) <= w) r_text(FONT_BIG, x, y, title, th.acc);
     else r_text_fit(FONT_BOLD, x, y + S(4), w, title, th.acc);
     y += S(48);
-    y += r_wrap(FONT_CODE, x, y, w, lessons[app.learn_page].body, th.text, 1) + S(20);
-    if (app.learn_page < NLESSONS - 1) { if (ui_button(rect(x, y, S(120), S(30)), "NEXT >", BTN_PRIMARY)) { app.lessons_done |= 1u << app.learn_page; app.learn_page++; app.scroll[7] = 0; } }
-    else if (ui_button(rect(x, y, S(180), S(30)), "TRY A PROGRAM", BTN_PRIMARY)) { app.lessons_done |= 1u << app.learn_page; app.view = VIEW_CODE; }
+    y += r_wrap(FONT_CODE, x, y, w, L_BODY(app.learn_page), th.text, 1) + S(20);
+    if (app.learn_page < NLESSONS - 1) { if (ui_button(rect(x, y, S(120), S(30)), TR("NEXT >"), BTN_PRIMARY)) { app.lessons_done |= 1u << app.learn_page; app.learn_page++; app.scroll[7] = 0; } }
+    else if (ui_button(rect(x, y, S(180), S(30)), TR("TRY A PROGRAM"), BTN_PRIMARY)) { app.lessons_done |= 1u << app.learn_page; app.view = VIEW_CODE; }
     r_unclip();
 }
 
@@ -264,7 +350,7 @@ void draw_tour(void) {
     r_glow_rect(t, S(16), th.acc3, 90);
     r_frame(t, th.acc3); r_frame(inset(t, 1), th.acc3);
 
-    int w = S(360), h = r_wrap(FONT_UI, 0, 0, w - S(36), tour[app.tour].body, 0, 0) + S(110);
+    int w = S(360), h = r_wrap(FONT_UI, 0, 0, w - S(36), TR(tour[app.tour].body), 0, 0) + S(110);
     int x, y;
     if (t.x + t.w + w + S(20) < g_w) { x = t.x + t.w + S(16); y = t.y; }
     else if (t.x - w - S(20) > 0) { x = t.x - w - S(16); y = t.y; }
@@ -275,12 +361,12 @@ void draw_tour(void) {
     tour_box = rect(x, y, w, h);
     r_fill_a(rect(x + 4, y + 6, w, h), 0, 140);
     r_fill(tour_box, th.panel2); r_frame(tour_box, th.acc3);
-    r_textf(FONT_SMALL, x + S(18), y + S(14), th.acc3, "GUIDED TOUR  %d/%d", app.tour + 1, TOUR_STEPS);
-    r_text(FONT_BOLD, x + S(18), y + S(34), tour[app.tour].title, th.text);
-    r_wrap(FONT_UI, x + S(18), y + S(60), w - S(36), tour[app.tour].body, mix(th.text, th.dim, .2f), 1);
+    r_textf(FONT_SMALL, x + S(18), y + S(14), th.acc3, TR("GUIDED TOUR  %d/%d"), app.tour + 1, TOUR_STEPS);
+    r_text(FONT_BOLD, x + S(18), y + S(34), TR(tour[app.tour].title), th.text);
+    r_wrap(FONT_UI, x + S(18), y + S(60), w - S(36), TR(tour[app.tour].body), mix(th.text, th.dim, .2f), 1);
     int by = y + h - S(40);
     int waiting = app.tour >= 2 && app.tour <= 4;
-    if (ui_button(rect(x + w - S(118), by, S(100), S(28)), app.tour == TOUR_STEPS - 1 ? "FINISH" : waiting ? "SKIP" : "NEXT", waiting ? 0 : BTN_PRIMARY))
+    if (ui_button(rect(x + w - S(118), by, S(100), S(28)), app.tour == TOUR_STEPS - 1 ? TR("FINISH") : waiting ? TR("SKIP") : TR("NEXT"), waiting ? 0 : BTN_PRIMARY))
         if (++app.tour == TOUR_STEPS) app.tour = -1;
-    if (ui_button(rect(x + S(12), by, S(90), S(28)), "END TOUR", BTN_GHOST)) app.tour = -1;
+    if (ui_button(rect(x + S(12), by, S(90), S(28)), TR("END TOUR"), BTN_GHOST)) app.tour = -1;
 }

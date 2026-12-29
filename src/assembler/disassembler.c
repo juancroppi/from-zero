@@ -1,3 +1,4 @@
+#include "i18n/i18n.h"
 #include "disassembler.h"
 #include "core/registers.h"
 #include "hardware/io.h"
@@ -61,7 +62,7 @@ char *z8_disasm_program(const Z8Program *p) {
     size_t cap = 256 + (size_t)(p->code_bytes + p->data_bytes) * 48;
     char *out = malloc(cap);
     if (!out) return NULL;
-    size_t k = (size_t)snprintf(out, cap, "; Disassembled machine code\n    .entry 0x%04X\n", p->entry);
+    size_t k = (size_t)snprintf(out, cap, TR("; Disassembled machine code\n    .entry 0x%04X\n"), p->entry);
     int expect = -1;
     for (int a = p->low; a <= p->high;) {
         if (!p->map[a]) { a++; continue; }

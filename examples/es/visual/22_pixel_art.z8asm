@@ -1,0 +1,63 @@
+; @name Arte en píxeles
+; @level Visual
+; @desc Copia un sprite de 32x16 en la memoria de video en 0xF000, lo enmarca con los puertos de dibujo y lo hace destellar con el comando de inversión.
+; @expect Aparece en la pantalla un invasor en pixel art con marco.
+; @concepts Memoria de video, gráficos mapeados en memoria, puertos de dibujo
+
+start:
+    PRINT msg
+    LDI B, 0
+copy:
+    LDM A, [sprite+B]
+    STM [FB+32+B], A    ; empieza en la fila 8
+    INC B
+    CMP B, 64
+    JNZ copy
+
+    LDI B, 0
+    LDI C, 1
+    LDI D, 31
+frame:
+    OUT B, PLOTX
+    LDI A, 0
+    OUT A, PLOTY
+    OUT C, PLOT
+    OUT D, PLOTY
+    OUT C, PLOT
+    OUT B, PLOTY
+    OUT A, PLOTX
+    OUT C, PLOT
+    OUT D, PLOTX
+    OUT C, PLOT
+    INC B
+    CMP B, 32
+    JNZ frame
+
+    LDI C, 4
+flash:
+    WAIT 20
+    LDI A, 1
+    OUT A, DISP         ; invierte
+    LOOP flash
+    PRINT done
+    HLT
+
+msg:  .asciz "Dibujando...\n"
+done: .asciz "Listo.\n"
+sprite:
+    .db 0b00000000, 0b01000000, 0b00000010, 0b00000000
+    .db 0b00000000, 0b00100000, 0b00000100, 0b00000000
+    .db 0b00000000, 0b00111111, 0b11111100, 0b00000000
+    .db 0b00000000, 0b01111111, 0b11111110, 0b00000000
+    .db 0b00000000, 0b11100111, 0b11100111, 0b00000000
+    .db 0b00000001, 0b11100111, 0b11100111, 0b10000000
+    .db 0b00000001, 0b11111111, 0b11111111, 0b10000000
+    .db 0b00000011, 0b11111111, 0b11111111, 0b11000000
+    .db 0b00000011, 0b01111111, 0b11111110, 0b11000000
+    .db 0b00000011, 0b01111111, 0b11111110, 0b11000000
+    .db 0b00000011, 0b01000000, 0b00000010, 0b11000000
+    .db 0b00000011, 0b01000000, 0b00000010, 0b11000000
+    .db 0b00000000, 0b00110000, 0b00001100, 0b00000000
+    .db 0b00000000, 0b00011100, 0b00111000, 0b00000000
+    .db 0b00000000, 0b00000000, 0b00000000, 0b00000000
+    .db 0b00000000, 0b00000000, 0b00000000, 0b00000000

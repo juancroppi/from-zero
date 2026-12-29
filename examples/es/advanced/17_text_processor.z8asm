@@ -1,0 +1,82 @@
+; @name Procesador de texto
+; @level Avanzado
+; @desc Pasa una cadena a mayúsculas en el lugar, cuenta sus vocales y palabras y aplica un cifrado César.
+; @expect Muestra el texto original, "HOLA DESDE LA MAQUINA", "Vocales: 9  Palabras: 4" y "KROD GHVGH OD PDTXLQD".
+; @concepts Códigos ASCII, verificación de rangos, transformaciones in situ
+
+start:
+    PRINT text
+    PRINT nl
+    LDI B, 0
+    LDI D, 1            ; cantidad de palabras
+up:
+    LDM A, [text+B]
+    CMP A, 0
+    JZ report
+    CMP A, ' '
+    JNZ letter
+    INC D
+    JMP upnext
+letter:
+    CMP A, 'a'
+    JC vowel
+    CMP A, 'z'+1
+    JNC vowel
+    CLRBIT A, 5         ; minuscula -> mayuscula
+    STM [text+B], A
+vowel:
+    LDI C, 0
+v1:
+    PUSH B
+    MOV B, C
+    LDM B, [vowels+B]
+    CMP B, 0
+    JZ vdone
+    CMP A, B
+    JZ isv
+    POP B
+    INC C
+    JMP v1
+isv:
+    LDM B, [nv]
+    INC B
+    STM [nv], B
+vdone:
+    POP B
+upnext:
+    INC B
+    JMP up
+
+report:
+    PRINT text
+    PRINT tv
+    LDM A, [nv]
+    PRINT A
+    PRINT tw
+    PRINT D
+    PRINT nl
+
+    LDI B, 0
+cz:
+    LDM A, [text+B]
+    CMP A, 0
+    JZ end
+    CMP A, 'A'
+    JC put
+    ADD A, 3
+    CMP A, 'Z'+1
+    JC put
+    SUB A, 26
+put:
+    OUT A
+    INC B
+    JMP cz
+end:
+    HLT
+
+text:   .asciz "Hola desde la maquina"
+vowels: .asciz "AEIOU"
+nv:     .db 0
+nl:     .asciz "\n"
+tv:     .asciz "\nVocales: "
+tw:     .asciz "  Palabras: "

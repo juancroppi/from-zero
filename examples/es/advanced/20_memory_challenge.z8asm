@@ -1,0 +1,56 @@
+; @name Prueba de memoria
+; @level Avanzado
+; @desc Llena una página de RAM con un patrón, la verifica, la copia invertida en una segunda página y calcula una suma de verificación.
+; @expect Informa que se verificaron y reflejaron 256 bytes, y luego muestra la suma de verificación.
+; @concepts Pruebas de memoria, copia de páginas, sumas de verificación
+
+P1 = 0x1000
+P2 = 0x1100
+
+start:
+    LDI B, 0
+fill:
+    CALL pattern
+    STM [P1+B], A
+    INC B
+    JNZ fill
+    PRINT t1
+
+verify:
+    CALL pattern
+    LDM C, [P1+B]
+    CMP A, C
+    JNZ fail
+    INC B
+    JNZ verify
+    PRINT t2
+
+    LDI D, 0
+mirror:
+    LDM A, [P1+B]
+    ADD D, A
+    MOV C, B
+    NOT C
+    STM [P2+C], A
+    INC B
+    JNZ mirror
+    PRINT t3
+    PRINT t4
+    PRINT D
+    HLT
+fail:
+    PRINT t5
+    PRINT B
+    HLT
+
+pattern:
+    MOV A, B
+    XOR A, 0xA5
+    ROL A
+    RET
+
+t1: .asciz "[1] 256 bytes llenados en 0x1000\n"
+t2: .asciz "[2] patron verificado: OK\n"
+t3: .asciz "[3] reflejado en 0x1100\n"
+t4: .asciz "[4] suma de control = "
+t5: .asciz "DIFERENCIA en el desplazamiento "

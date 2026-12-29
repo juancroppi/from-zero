@@ -37,21 +37,21 @@ static void query(const char *in) {
                 char *e = strchr(c, ' ');
                 if (e) *e++ = 0;
                 int v = parse_hex(c, 255);
-                if (v < 0) { app_log(LOG_WARN, "Search bytes as hex pairs, e.g. 4A 00 FF"); return; }
+                if (v < 0) { app_log(LOG_WARN, TR("Search bytes as hex pairs, e.g. 4A 00 FF")); return; }
                 pat[n++] = (uint8_t)v;
                 if (!e) break;
                 c = e; while (*c == ' ') c++;
             }
         } else {
             int v = parse_hex(q, 0xFFFF);
-            if (v < 0) { app_log(LOG_WARN, "Unknown address or label '%s'. Use \"quotes\" to search text.", q); return; }
+            if (v < 0) { app_log(LOG_WARN, TR("Unknown address or label '%s'. Use \"quotes\" to search text."), q); return; }
             app_mem_goto((int)v); app.mem_follow = 0; return;
         }
     }
     int a = z8_dbg_search(DBG, (uint16_t)(app.mem_sel + 1), pat, n);
-    if (a < 0) { app_log(LOG_WARN, "Pattern not found in memory"); return; }
+    if (a < 0) { app_log(LOG_WARN, TR("Pattern not found in memory")); return; }
     app_mem_goto(a); app.mem_follow = 0;
-    app_log(LOG_OK, "Found at 0x%04X", a);
+    app_log(LOG_OK, TR("Found at 0x%04X"), a);
 }
 
 void panel_memory(Rect r) {
@@ -60,8 +60,8 @@ void panel_memory(Rect r) {
     int x = r.x + S(12), y = r.y + S(10), bh = S(26);
 
     Rect fq = rect(x, y, imin(S(250), r.w / 3), bh);
-    if (ui_field(fq, app.mem_query, sizeof app.mem_query, "Go to / find (Ctrl+G)")) query(app.mem_query);
-    ui_tip(fq, "Jump: 8000, 0x200 or a label.\nFind bytes: 48 65 6C\nFind text: \"Hello\"");
+    if (ui_field(fq, app.mem_query, sizeof app.mem_query, TR("Go to / find (Ctrl+G)"))) query(app.mem_query);
+    ui_tip(fq, TR("Jump: 8000, 0x200 or a label.\nFind bytes: 48 65 6C\nFind text: \"Hello\""));
     x += fq.w + S(10);
     static const char *fm[] = {"HEX", "DEC", "BIN", "ASCII"};
     for (int i = 0; i < 4; i++) {
@@ -73,8 +73,8 @@ void panel_memory(Rect r) {
     x += S(8);
     Rect fb = rect(x, y, S(92), bh);
     if (fb.x + fb.w < r.x + r.w) {
-        if (ui_button(fb, "FOLLOW PC", app.mem_follow ? BTN_ACTIVE : BTN_NORMAL)) app.mem_follow = !app.mem_follow;
-        ui_tip(fb, "Keep the program counter in view");
+        if (ui_button(fb, TR("FOLLOW PC"), app.mem_follow ? BTN_ACTIVE : BTN_NORMAL)) app.mem_follow = !app.mem_follow;
+        ui_tip(fb, TR("Keep the program counter in view"));
     }
     y += bh + S(10);
 
@@ -85,7 +85,7 @@ void panel_memory(Rect r) {
         int a = strip.x + (int)(g->start * strip.w / 65536), b = strip.x + (int)((g->end + 1) * strip.w / 65536);
         Rect seg = rect(a, y, imax(2, b - a - 1), strip.h);
         r_fill(seg, mix(th.inset, region_color(g->id), .45f));
-        ui_tip(seg, "%s  0x%04X-0x%04X", g->name, g->start, g->end);
+        ui_tip(seg, "%s  0x%04X-0x%04X", TR(g->name), g->start, g->end);
     }
     r_fill(rect(strip.x + m->regs.pc * strip.w / 65536 - 1, y - S(3), S(3), strip.h + S(6)), th.acc2);
     r_fill(rect(strip.x + app.mem_sel * strip.w / 65536, y, S(2), strip.h), 0xFFFFFF);
@@ -94,9 +94,9 @@ void panel_memory(Rect r) {
     static const struct { const char *n; int a; } jumps[] = {{"RAM", 0}, {"STACK", 0x7FC0}, {"CODE", 0x8000}, {"EXP", 0xC000}, {"VIDEO", 0xF000}, {"ROM", 0xFF00}};
     x = r.x + S(12);
     for (int i = 0; i < 6; i++) {
-        int w = r_text_w(FONT_UI, jumps[i].n) + S(14);
+        int w = r_text_w(FONT_UI, TR(jumps[i].n)) + S(14);
         if (x + w > r.x + r.w - S(8)) { x = r.x + S(12); y += S(26); }
-        if (ui_button(rect(x, y, w, S(22)), jumps[i].n, BTN_GHOST)) { app_mem_goto(jumps[i].a); app.mem_follow = 0; }
+        if (ui_button(rect(x, y, w, S(22)), TR(jumps[i].n), BTN_GHOST)) { app_mem_goto(jumps[i].a); app.mem_follow = 0; }
         x += w + S(2);
     }
     y += S(30);
@@ -128,7 +128,7 @@ void panel_memory(Rect r) {
             uint16_t a = (uint16_t)app.mem_sel;
             uint8_t v = z8_peek(m, a);
             v = app.mem_nibble ? (uint8_t)((v & 0xF0) | nib) : (uint8_t)((v & 0x0F) | nib << 4);
-            if (!z8_dbg_edit_mem(DBG, a, v)) { app_log(LOG_WARN, "Cannot edit 0x%04X (%s)", a, DBG->ex.state == EX_RUNNING ? "pause first" : "not writable"); break; }
+            if (!z8_dbg_edit_mem(DBG, a, v)) { app_log(LOG_WARN, TR("Cannot edit 0x%04X (%s)"), a, DBG->ex.state == EX_RUNNING ? TR("pause first") : TR("not writable")); break; }
             if (app.mem_nibble) { select_addr(a + 1); reveal = 1; } else app.mem_nibble = 1;
         }
         ui.nchars = 0;
@@ -205,23 +205,23 @@ void panel_memory(Rect r) {
     r_clip(inf);
     ix += r_textf(FONT_BOLD, ix, iy, th.acc, "0x%04X", a) + S(14);
     ix += r_textf(FONT_UI, ix, iy, th.text, "%02X  %3u  %4d  %s  '%c'", v, v, (int8_t)v, b, v >= 32 && v < 127 ? v : '.') + S(14);
-    r_textf(FONT_UI, ix, iy, region_color(g->id), "%s [%s%s%s]", g->name, g->perms & PERM_R ? "R" : "-", g->perms & PERM_W ? "W" : "-", g->perms & PERM_X ? "X" : "-");
+    r_textf(FONT_UI, ix, iy, region_color(g->id), "%s [%s%s%s]", TR(g->name), g->perms & PERM_R ? "R" : "-", g->perms & PERM_W ? "W" : "-", g->perms & PERM_X ? "X" : "-");
     iy += S(22); ix = inf.x + S(14);
     const char *lab = z8_label_at(DBG->prog, a);
     char extra[160] = "";
-    if (g->id == REG_MMIO) snprintf(extra, sizeof extra, "Port %s: %s", z8_ports[a - Z8_MMIO_BASE].name, z8_ports[a - Z8_MMIO_BASE].on_write);
+    if (g->id == REG_MMIO) snprintf(extra, sizeof extra, TR("Port %s: %s"), z8_ports[a - Z8_MMIO_BASE].name, TR(z8_ports[a - Z8_MMIO_BASE].on_write));
     else if (g->perms & PERM_X) {
         char d[96]; z8_disasm(m->mem.data, a, DBG->prog, d, sizeof d);
-        snprintf(extra, sizeof extra, "%s%s%sAs code: %s", lab ? lab : "", lab ? "   " : "", "", d);
-    } else if (!g->perms) snprintf(extra, sizeof extra, "Unmapped: any access faults the CPU");
-    else snprintf(extra, sizeof extra, "Word at this address: 0x%04X", v | z8_peek(m, (uint16_t)(a + 1)) << 8);
+        snprintf(extra, sizeof extra, TR("%s%s%sAs code: %s"), lab ? lab : "", lab ? "   " : "", "", d);
+    } else if (!g->perms) snprintf(extra, sizeof extra, "%s", TR("Unmapped: any access faults the CPU"));
+    else snprintf(extra, sizeof extra, TR("Word at this address: 0x%04X"), v | z8_peek(m, (uint16_t)(a + 1)) << 8);
     r_text(FONT_UI, ix, iy, extra, th.dim);
     iy += S(24);
-    struct { const char *n; Color c; } leg[] = {{"code", th.acc}, {"data", mix(th.acc3, th.text, .4f)}, {"stack", th.acc3}, {"PC / changed", th.acc2}};
+    struct { const char *n; Color c; } leg[] = {{TR("code"), th.acc}, {TR("data"), mix(th.acc3, th.text, .4f)}, {TR("stack"), th.acc3}, {TR("PC / changed"), th.acc2}};
     for (int i = 0; i < 4; i++) {
         r_fill(rect(ix, iy + S(3), S(8), S(8)), leg[i].c);
         ix += S(14) + r_text(FONT_SMALL, ix + S(14), iy, leg[i].n, th.dim) + S(16);
     }
-    r_text(FONT_SMALL, ix, iy, "Type hex digits to edit", th.faint);
+    r_text(FONT_SMALL, ix, iy, TR("Type hex digits to edit"), th.faint);
     r_unclip();
 }

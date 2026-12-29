@@ -8,6 +8,7 @@
 typedef struct {
     int theme, crt, show_side, show_bytes, cpu_animate, mem_fmt;
     int left_w, right_w, bottom_h;
+    int lang;         /* 0 Spanish, 1 English */
     unsigned lessons; /* bit i set when lesson i is complete */
     char solved[512]; /* comma-separated challenge ids */
 } Z8Settings;

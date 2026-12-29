@@ -57,7 +57,8 @@ New-Item -ItemType Directory $stage, "$stage\docs" | Out-Null
 Copy-Item dist\FromZero.exe, dist\z8tool.exe, README.md, LICENSE $stage
 Copy-Item docs\*.md "$stage\docs"
 Get-ChildItem examples -Recurse -Filter *.z8asm | ForEach-Object {
-    $dir = "$stage\examples\$($_.Directory.Name)"
+    $rel = if ($_.Directory.Parent.Name -eq 'es') { "es\$($_.Directory.Name)" } else { $_.Directory.Name }
+    $dir = "$stage\examples\$rel"
     New-Item -ItemType Directory -Force $dir | Out-Null
     Copy-Item -LiteralPath $_.FullName $dir
 }

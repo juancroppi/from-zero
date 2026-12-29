@@ -1,0 +1,15 @@
+; @name Desafío: Suma de pares
+; @level Desafío
+; @desc Sumá solo los números pares del arreglo e imprimí el total. Las pruebas ocultas ponen otros números en los 7 bytes de 'nums' (los totales quedan por debajo de 256).
+; @expect Salida: 60
+; @concepts Arreglos, TEST, saltos condicionales
+; @goal 60
+
+start:
+    LDI D, 0            ; total
+    ; TODO: sumar los elementos pares de 'nums'
+
+    PRINT D
+    HLT
+nums: .db 3, 8, 15, 22, 7, 30, 11
+count = 7

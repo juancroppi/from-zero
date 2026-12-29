@@ -1,3 +1,4 @@
+#include "i18n/i18n.h"
 #include "project.h"
 #include "core/lowlevel.h"
 #include "assembler/lexer.h"
@@ -100,11 +101,11 @@ int z8_project_parse(const char *text, Z8Project *p, char *err, int cap) {
     memset(p, 0, sizeof *p); p->speed = -1;
     char *t = z8_normalize_text(text);
     const char *magic = "FROMZERO-PROJECT 1\n";
-    if (strncmp(t, magic, strlen(magic))) { snprintf(err, cap, "Not a FROM ZERO project (or unsupported version)"); free(t); return 0; }
+    if (strncmp(t, magic, strlen(magic))) { snprintf(err, cap, "%s", TR("Not a FROM ZERO project (or unsupported version)")); free(t); return 0; }
     char *c = t + strlen(magic);
     for (;;) {
         char *e = strchr(c, '\n');
-        if (!e) { snprintf(err, cap, "Project file has no source section"); free(t); return 0; }
+        if (!e) { snprintf(err, cap, "%s", TR("Project file has no source section")); free(t); return 0; }
         *e = 0;
         if (!strcmp(c, "--- source ---")) { p->source = z8_normalize_text(e + 1); break; }
         if (!strncmp(c, "name=", 5)) snprintf(p->name, sizeof p->name, "%s", c + 5);
@@ -135,8 +136,8 @@ static void base_name(const char *path, char *o, size_t n) {
 int z8_project_load(const char *path, Z8Project *p, char *err, int cap) {
     int len;
     char *t = z8_read_file(path, &len);
-    if (!t) { snprintf(err, cap, "Could not read file (missing, inaccessible or larger than 4 MB)"); return 0; }
-    if (memchr(t, 0, (size_t)len)) { snprintf(err, cap, "File is binary or UTF-16 encoded; expected plain text"); free(t); return 0; }
+    if (!t) { snprintf(err, cap, "%s", TR("Could not read file (missing, inaccessible or larger than 4 MB)")); return 0; }
+    if (memchr(t, 0, (size_t)len)) { snprintf(err, cap, "%s", TR("File is binary or UTF-16 encoded; expected plain text")); free(t); return 0; }
     int ok = 1;
     if (z8_has_ext(path, ".fzproj")) ok = z8_project_parse(t, p, err, cap);
     else { memset(p, 0, sizeof *p); p->speed = -1; p->source = z8_normalize_text(t); }
@@ -175,12 +176,12 @@ uint8_t *z8_bin_pack(const Z8Program *p, int *len) {
 Z8Program *z8_bin_unpack(const uint8_t *b, int len, char *err, int cap) {
     Z8Program *p;
     if (len >= 4 && !memcmp(b, "Z8BN", 4)) {
-        if (len < 14 || b[4] != 1) { snprintf(err, cap, "Unsupported or truncated .z8bin header"); return NULL; }
+        if (len < 14 || b[4] != 1) { snprintf(err, cap, "%s", TR("Unsupported or truncated .z8bin header")); return NULL; }
         int n = r16(b + 10);
-        if (n != len - 14) { snprintf(err, cap, ".z8bin length mismatch"); return NULL; }
-        if ((int)z8_mem_checksum(b + 14, (size_t)n) != r16(b + 12)) { snprintf(err, cap, ".z8bin checksum mismatch"); return NULL; }
+        if (n != len - 14) { snprintf(err, cap, "%s", TR(".z8bin length mismatch")); return NULL; }
+        if ((int)z8_mem_checksum(b + 14, (size_t)n) != r16(b + 12)) { snprintf(err, cap, "%s", TR(".z8bin checksum mismatch")); return NULL; }
         p = z8_program_from_binary(b + 14, n, (uint16_t)r16(b + 6), (uint16_t)r16(b + 8));
     } else p = z8_program_from_binary(b, len, Z8_PROGRAM_BASE, Z8_PROGRAM_BASE);
-    if (!p) snprintf(err, cap, "Binary is empty or does not fit in memory");
+    if (!p) snprintf(err, cap, "%s", TR("Binary is empty or does not fit in memory"));
     return p;
 }

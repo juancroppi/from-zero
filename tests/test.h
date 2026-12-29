@@ -30,4 +30,5 @@ void test_execution(void);
 void test_examples(void);
 void test_audit(void);
 void test_release(void);
+void test_i18n(void);
 #endif

@@ -1,0 +1,126 @@
+; @name Minicalculadora
+; @level Avanzado
+; @desc Una calculadora interactiva. Escribí una expresión como 12*7 y presioná Enter. Escribí q para salir.
+; @expect Se evalúa cada expresión, por ejemplo "12*7 = 84". Se informan la división por cero y el desbordamiento.
+; @concepts Entrada bloqueante, lectura de dígitos, tablas de despacho
+
+start:
+    PRINT intro
+again:
+    PRINT prompt
+    LDI A, 0
+    STM [big], A
+    CALL number
+    CMP D, KEY_ENTER
+    JZ badin
+    STM [lhs], A
+    MOV A, D
+    STM [op], A
+    CALL number
+    CMP D, KEY_ENTER
+    JNZ badin
+    MOV B, A
+    LDM A, [lhs]
+    PRINT eq
+    LDM C, [big]
+    CMP C, 0
+    JNZ over
+    LDM D, [op]
+    CMP D, '+'
+    JZ o_add
+    CMP D, '-'
+    JZ o_sub
+    CMP D, '*'
+    JZ o_mul
+    CMP D, '/'
+    JZ o_div
+    PRINT badop
+    JMP again
+o_add:
+    ADD A, B
+    JC over
+    JMP show
+o_sub:
+    SUB A, B
+    JNC show
+    NEG A
+    LDI C, '-'
+    OUT C
+    JMP show
+o_mul:
+    MUL A, B
+    JC over
+    JMP show
+o_div:
+    CMP B, 0
+    JZ zero
+    DIV A, B
+show:
+    PRINT A
+    PRINT nl
+    JMP again
+badin:
+    CMP D, KEY_ENTER
+    JZ badmsg
+skipin:
+    INPUT D             ; descarta el resto de la linea
+    CMP D, 'q'
+    JZ quit
+    CMP D, KEY_ENTER
+    JNZ skipin
+badmsg:
+    PRINT tbad
+    JMP again
+over:
+    PRINT tover
+    JMP again
+zero:
+    PRINT tzero
+    JMP again
+
+; number: lee digitos en A, frena ante otro caracter (queda en D)
+number:
+    LDI A, 0
+n1:
+    INPUT D
+    CMP D, 'q'
+    JZ quit
+    CMP D, ' '
+    JZ n1
+    CMP D, '0'
+    JC nend
+    CMP D, '9'+1
+    JNC nend
+    OUT D
+    SUB D, '0'
+    LDI C, 10
+    MUL A, C
+    JC toobig
+    ADD A, D
+    JNC n1
+toobig:
+    LDI C, 1
+    STM [big], C
+    JMP n1
+nend:
+    CMP D, KEY_ENTER
+    JZ nret
+    OUT D
+nret:
+    RET
+quit:
+    PRINT bye
+    HLT
+
+lhs: .db 0
+op:  .db 0
+big: .db 0
+tbad: .asciz " ? proba con 12*7\n"
+intro:  .asciz "CALC ZERO-8  (+ - * /, q para salir)\n"
+prompt: .asciz "> "
+eq:     .asciz " = "
+nl:     .asciz "\n"
+badop:  .asciz "operador desconocido\n"
+tover:  .asciz "desbordamiento\n"
+tzero:  .asciz "no se puede dividir por cero\n"
+bye:    .asciz "\nchau\n"

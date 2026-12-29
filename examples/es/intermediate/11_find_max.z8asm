@@ -1,0 +1,30 @@
+; @name Buscar el máximo
+; @level Intermedio
+; @desc Recorre un arreglo y recuerda el valor más grande y su posición.
+; @expect La terminal muestra "Max = 97 en el indice 4".
+; @concepts CMP, comparación sin signo, JNC
+
+start:
+    LDI A, 0            ; el mayor hasta ahora
+    LDI B, 0            ; indice
+    LDI D, 0            ; indice del mayor
+scan:
+    LDM C, [data+B]
+    CMP A, C
+    JNC skip            ; A >= C
+    MOV A, C
+    MOV D, B
+skip:
+    INC B
+    CMP B, len
+    JNZ scan
+    PRINT t1
+    PRINT A
+    PRINT t2
+    PRINT D
+    HLT
+
+data: .db 17, 42, 8, 65, 97, 23, 71
+len = $ - data
+t1: .asciz "Max = "
+t2: .asciz " en el indice "

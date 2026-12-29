@@ -1,0 +1,40 @@
+; @name Demostración de pila
+; @level Intermedio
+; @desc Apila una palabra y la desapila invertida; después hace llamadas anidadas. Usá PASO y SALIR para seguir la pila de llamadas.
+; @expect La terminal muestra "ROMA -> AMOR" seguido de "entra a la externa", "  interna", "sale de la externa".
+; @concepts PUSH, POP, CALL, RET, orden LIFO
+
+start:
+    PRINT word
+    PRINT arrow
+    LDI B, 0
+push_all:
+    LDM A, [word+B]
+    CMP A, 0
+    JZ pop_all
+    PUSH A
+    INC B
+    JMP push_all
+pop_all:
+    MOV C, B
+p1:
+    POP A
+    OUT A
+    LOOP p1
+    CALL outer
+    HLT
+
+outer:
+    PRINT m1
+    CALL inner
+    PRINT m3
+    RET
+inner:
+    PRINT m2
+    RET
+
+word:  .asciz "ROMA"
+arrow: .asciz " -> "
+m1: .asciz "\nentra a la externa\n"
+m2: .asciz "  interna\n"
+m3: .asciz "sale de la externa\n"

@@ -16,7 +16,7 @@ void t_steps(int n) { while (n--) z8_exec_step(&T->ex); }
 int main(int argc, char **argv) {
     struct { const char *n; void (*f)(void); } s[] = {
         {"cpu", test_cpu}, {"memory", test_memory}, {"instructions", test_instructions},
-        {"assembler", test_assembler}, {"execution", test_execution}, {"examples", test_examples}, {"audit", test_audit}, {"release", test_release}};
+        {"assembler", test_assembler}, {"execution", test_execution}, {"examples", test_examples}, {"audit", test_audit}, {"release", test_release}, {"i18n", test_i18n}};
     T = z8_dbg_new();
     for (size_t i = 0; i < sizeof s / sizeof *s; i++) {
         if (argc > 1 && strcmp(argv[1], s[i].n)) continue;

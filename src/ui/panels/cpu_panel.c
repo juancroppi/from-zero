@@ -37,34 +37,34 @@ static int comp_used(const Z8Activity *a, int p, int c) {
 static void phase_text(const Z8Activity *a, int p, char *o, size_t n) {
     char t[96], b[16];
     const Z8InsnDef *d = a->insn.def;
-    if (!phase_used(a, p)) { snprintf(o, n, "%s: not needed for this instruction.", ph_name[p]); return; }
+    if (!phase_used(a, p)) { snprintf(o, n, TR("%s: not needed for this instruction."), TR(ph_name[p])); return; }
     switch (p) {
     case PH_FETCH: z8_format_bytes(a->insn.bytes, d->length, b, sizeof b);
-        snprintf(o, n, "FETCH: read %d byte%s [%s] from memory at 0x%04X.", d->length, d->length > 1 ? "s" : "", b, a->insn.addr); break;
+        snprintf(o, n, TR("FETCH: read %d byte%s [%s] from memory at 0x%04X."), d->length, d->length > 1 ? "s" : "", b, a->insn.addr); break;
     case PH_DECODE: z8_format_insn(&a->insn, DBG->prog, t, sizeof t);
-        snprintf(o, n, "DECODE: opcode 0x%02X means %s.", d->opcode, t); break;
+        snprintf(o, n, TR("DECODE: opcode 0x%02X means %s."), d->opcode, t); break;
     case PH_READ: {
-        size_t k = (size_t)snprintf(o, n, "OPERANDS:");
+        size_t k = (size_t)snprintf(o, n, "%s", TR("OPERANDS:"));
         for (int i = 0; i < 4; i++) if (a->regs_read >> i & 1) k += (size_t)snprintf(o + k, n - k, " %s=0x%02X", z8_reg_name(i), a->before.r[i]);
         if (a->uses & USE_MEM_READ) k += (size_t)snprintf(o + k, n - k, " mem[0x%04X]=0x%02X", a->mem_addr, a->mem_val);
-        if (a->uses & USE_IO_IN) snprintf(o + k, n - k, " port %s=0x%02X", z8_ports[a->port].name, a->io_val);
+        if (a->uses & USE_IO_IN) snprintf(o + k, n - k, TR(" port %s=0x%02X"), z8_ports[a->port].name, a->io_val);
         break;
     }
     case PH_EXEC:
-        if (a->uses & USE_ALU) snprintf(o, n, "EXECUTE: ALU computes %s(0x%02X, 0x%02X) = 0x%02X.", a->alu_op, a->alu_a, a->alu_b, a->alu_out);
-        else if (d && d->form == F_A) snprintf(o, n, "EXECUTE: branch condition %s.", a->taken ? "met, jump taken" : "not met, continue");
-        else snprintf(o, n, "EXECUTE: %s", d ? d->behavior : "interrupt accepted.");
+        if (a->uses & USE_ALU) snprintf(o, n, TR("EXECUTE: ALU computes %s(0x%02X, 0x%02X) = 0x%02X."), a->alu_op, a->alu_a, a->alu_b, a->alu_out);
+        else if (d && d->form == F_A) snprintf(o, n, TR("EXECUTE: branch condition %s."), a->taken ? TR("met, jump taken") : TR("not met, continue"));
+        else snprintf(o, n, TR("EXECUTE: %s"), d ? TR(d->behavior) : TR("interrupt accepted."));
         break;
     case PH_WRITE: {
-        size_t k = (size_t)snprintf(o, n, "WRITEBACK:");
+        size_t k = (size_t)snprintf(o, n, "%s", TR("WRITEBACK:"));
         for (int i = 0; i < 4; i++) if (a->regs_written >> i & 1) k += (size_t)snprintf(o + k, n - k, " %s <- 0x%02X", z8_reg_name(i), a->after.r[i]);
-        if (a->uses & USE_FLAGS) { z8_flags_format(a->after.flags, b); k += (size_t)snprintf(o + k, n - k, " flags %s", b); }
+        if (a->uses & USE_FLAGS) { z8_flags_format(a->after.flags, b); k += (size_t)snprintf(o + k, n - k, TR(" flags %s"), b); }
         if (a->uses & USE_BRANCH) snprintf(o + k, n - k, " PC <- 0x%04X", a->after.pc);
         break;
     }
     default:
-        if (a->uses & USE_MEM_WRITE) snprintf(o, n, "STORE: wrote 0x%02X to memory at 0x%04X (was 0x%02X).", a->mem_val, a->mem_addr, a->mem_old);
-        else snprintf(o, n, "STORE: sent 0x%02X to port %s.", a->io_val, z8_ports[a->port].name);
+        if (a->uses & USE_MEM_WRITE) snprintf(o, n, TR("STORE: wrote 0x%02X to memory at 0x%04X (was 0x%02X)."), a->mem_val, a->mem_addr, a->mem_old);
+        else snprintf(o, n, TR("STORE: sent 0x%02X to port %s."), a->io_val, z8_ports[a->port].name);
     }
 }
 
@@ -73,7 +73,7 @@ static Rect box(Rect r, const char *title, int on, const char *tip) {
     r_fill(r, on ? mix(th.panel, th.acc, .1f) : th.panel);
     r_frame(r, on ? th.acc : th.line2);
     r_corners(r, S(8), on ? th.acc : th.dim);
-    r_text(FONT_SMALL, r.x + S(10), r.y + S(8), title, on ? th.acc : th.dim);
+    r_text_fit(FONT_SMALL, r.x + S(10), r.y + S(8), r.w - S(28), title, on ? th.acc : th.dim);
     r_circle(r.x + r.w - S(12), r.y + S(14), S(3), on ? th.acc : th.line2);
     ui_tip(r, "%s", tip);
     return rect(r.x + S(10), r.y + S(28), r.w - S(20), r.h - S(34));
@@ -146,27 +146,27 @@ void panel_cpu(Rect r) {
         int u = a && phase_used(a, i), cur = phase == i;
         r_fill(b, cur ? th.acc : u ? mix(th.panel, th.acc, .15f) : th.panel);
         r_frame(b, cur || u ? mix(th.panel, th.acc, cur ? 1 : .5f) : th.line);
-        const char *lab = r_text_w(FONT_SMALL, ph_name[i]) + S(6) < b.w ? ph_name[i] : fmt("%d", i + 1);
+        const char *lab = r_text_w(FONT_SMALL, TR(ph_name[i])) + S(6) < b.w ? TR(ph_name[i]) : fmt("%d", i + 1);
         r_text_c(FONT_SMALL, b, lab, cur ? th.bg : u ? th.acc : th.faint);
-        if (a) { char s[200]; phase_text(a, i, s, sizeof s); ui_tip(b, "%s\nClick to inspect this phase.", s); }
+        if (a) { char s[320]; phase_text(a, i, s, sizeof s); ui_tip(b, TR("%s\nClick to inspect this phase."), s); }
         if (ui_hover(b)) ui.cursor = CUR_HAND;
         if (a && ui_clicked(b)) app.cpu_phase = app.cpu_phase == i ? -1 : i;
     }
     Rect ab = rect(x + W - S(144), y, S(70), S(28)), nb = rect(x + W - S(70), y, S(70), S(28));
-    if (ui_button(ab, "PHASE>", a ? BTN_NORMAL : BTN_DISABLED)) {
+    if (ui_button(ab, TR("PHASE>"), a ? BTN_NORMAL : BTN_DISABLED)) {
         int p = app.cpu_phase;
         do p++; while (p < PH_N && !phase_used(a, p));
         app.cpu_phase = p >= PH_N ? -1 : p;
     }
-    ui_tip(ab, "Step through the internal phases of the last instruction");
+    ui_tip(ab, TR("Step through the internal phases of the last instruction"));
     if (ui_button(nb, "ANIM", app.cpu_animate ? BTN_ACTIVE : BTN_NORMAL)) app.cpu_animate = !app.cpu_animate;
-    ui_tip(nb, "Replay the phases of each stepped instruction");
+    ui_tip(nb, TR("Replay the phases of each stepped instruction"));
     y += S(38);
 
-    char desc[220];
-    if (!a) snprintf(desc, sizeof desc, "Press F11 to execute one instruction and watch the datapath.");
+    char desc[320];
+    if (!a) snprintf(desc, sizeof desc, "%s", TR("Press F11 to execute one instruction and watch the datapath."));
     else if (phase >= 0) phase_text(a, phase, desc, sizeof desc);
-    else { char e[128]; z8_describe_effects(a, e, sizeof e); snprintf(desc, sizeof desc, "Completed in %d cycle%s. %s", a->cycles, a->cycles > 1 ? "s" : "", e); }
+    else { char e[128]; z8_describe_effects(a, e, sizeof e); snprintf(desc, sizeof desc, TR("Completed in %d cycle%s. %s"), a->cycles, a->cycles > 1 ? "s" : "", e); }
     r_text_fit(FONT_UI, x, y, W, desc, th.text);
     y += S(30);
 
@@ -206,36 +206,36 @@ void panel_cpu(Rect r) {
 
     int lh = r_lh(FONT_UI) + S(4);
     char s[128], s2[32];
-    Rect c = box(B[C_PC], "PROGRAM COUNTER", on[C_PC], "Holds the address of the next instruction. The stack pointer tracks the top of the stack.");
+    Rect c = box(B[C_PC], TR("PROGRAM COUNTER"), on[C_PC], TR("Holds the address of the next instruction. The stack pointer tracks the top of the stack."));
     r_textf(FONT_BIG, c.x, c.y, on[C_PC] ? th.acc : th.acc2, "%04X", g->pc);
     if (c.h > S(44)) r_textf(FONT_UI, c.x, c.y + S(30), th.dim, "SP %04X", g->sp);
 
-    c = box(B[C_CTRL], "CONTROL UNIT", on[C_CTRL], "Decodes the opcode in the instruction register and directs the other components.");
+    c = box(B[C_CTRL], TR("CONTROL UNIT"), on[C_CTRL], TR("Decodes the opcode in the instruction register and directs the other components."));
     if (a && a->insn.def) {
         z8_format_insn(&a->insn, DBG->prog, s, sizeof s);
         r_text_fit(FONT_BOLD, c.x, c.y, c.w, s, on[C_CTRL] ? th.acc : th.text);
         if (c.h > lh + S(14)) r_textf(FONT_UI, c.x, c.y + lh, th.dim, "IR %02X", a->insn.def->opcode);
         if (c.h > 2 * lh + S(14)) r_text_fit(FONT_SMALL, c.x, c.y + 2 * lh, c.w, z8_category_name(a->insn.def->cat), th.dim);
-    } else r_text(FONT_BOLD, c.x, c.y, a ? "INTERRUPT" : "idle", a ? th.acc3 : th.faint);
+    } else r_text(FONT_BOLD, c.x, c.y, a ? TR("INTERRUPT") : TR("idle"), a ? th.acc3 : th.faint);
 
-    c = box(B[C_MEM], "MEMORY INTERFACE", on[C_MEM], "Connects the CPU to the 64 KB address space.");
+    c = box(B[C_MEM], TR("MEMORY INTERFACE"), on[C_MEM], TR("Connects the CPU to the 64 KB address space."));
     if (a && (u & (USE_MEM_READ | USE_MEM_WRITE)) && phase != PH_FETCH) {
-        r_textf(FONT_BOLD, c.x, c.y, th.text, "%s %04X", u & USE_MEM_WRITE ? "WR" : "RD", a->mem_addr);
-        if (c.h > lh + S(14)) r_textf(FONT_UI, c.x, c.y + lh, th.acc, "data %02X", a->mem_val);
-        if (c.h > 2 * lh + S(14)) r_text_fit(FONT_SMALL, c.x, c.y + 2 * lh, c.w, z8_region_at(a->mem_addr)->name, th.dim);
+        r_textf(FONT_BOLD, c.x, c.y, th.text, "%s %04X", u & USE_MEM_WRITE ? TR("WR") : TR("RD"), a->mem_addr);
+        if (c.h > lh + S(14)) r_textf(FONT_UI, c.x, c.y + lh, th.acc, TR("data %02X"), a->mem_val);
+        if (c.h > 2 * lh + S(14)) r_text_fit(FONT_SMALL, c.x, c.y + 2 * lh, c.w, TR(z8_region_at(a->mem_addr)->name), th.dim);
     } else if (a && a->insn.def) {
         z8_format_bytes(a->insn.bytes, a->insn.def->length, s2, sizeof s2);
-        r_textf(FONT_BOLD, c.x, c.y, th.text, "FETCH %04X", a->insn.addr);
+        r_textf(FONT_BOLD, c.x, c.y, th.text, TR("FETCH %04X"), a->insn.addr);
         if (c.h > lh + S(14)) r_text_fit(FONT_UI, c.x, c.y + lh, c.w, s2, th.dim);
-    } else r_text(FONT_UI, c.x, c.y, "idle", th.faint);
+    } else r_text(FONT_UI, c.x, c.y, TR("idle"), th.faint);
 
-    c = box(B[C_IO], "I/O INTERFACE", on[C_IO], "Moves bytes between the CPU and peripheral ports.");
+    c = box(B[C_IO], TR("I/O INTERFACE"), on[C_IO], TR("Moves bytes between the CPU and peripheral ports."));
     if (a && (u & (USE_IO_IN | USE_IO_OUT))) {
         r_textf(FONT_BOLD, c.x, c.y, th.text, "%s %s", u & USE_IO_IN ? "IN" : "OUT", z8_ports[a->port].name);
-        if (c.h > lh + S(14)) r_textf(FONT_UI, c.x, c.y + lh, th.acc, "data %02X", a->io_val);
-    } else r_text(FONT_UI, c.x, c.y, "idle", th.faint);
+        if (c.h > lh + S(14)) r_textf(FONT_UI, c.x, c.y + lh, th.acc, TR("data %02X"), a->io_val);
+    } else r_text(FONT_UI, c.x, c.y, TR("idle"), th.faint);
 
-    c = box(B[C_REGS], "REGISTER FILE", on[C_REGS], "Four 8-bit registers. Cyan marks reads, amber marks writes.");
+    c = box(B[C_REGS], TR("REGISTER FILE"), on[C_REGS], TR("Four 8-bit registers. Cyan marks reads, amber marks writes."));
     int rh = imin(S(54), c.h / 4);
     for (int i = 0; i < 4; i++) {
         Rect q = rect(c.x, c.y + i * rh, c.w, rh - S(6));
@@ -249,20 +249,20 @@ void panel_cpu(Rect r) {
         if (q.w > S(130)) r_text_r(FONT_SMALL, RX(q) - S(8), q.y + (q.h - r_lh(FONT_SMALL)) / 2, s2, th.dim);
     }
 
-    c = box(B[C_ALU], "ALU", on[C_ALU], "Arithmetic logic unit: performs arithmetic, logic and shifts.");
+    c = box(B[C_ALU], "ALU", on[C_ALU], TR("Arithmetic logic unit: performs arithmetic, logic and shifts."));
     if (a && (u & USE_ALU)) {
         r_text_fit(FONT_BOLD, c.x, c.y, c.w, fmt("%s %02X, %02X", a->alu_op, a->alu_a, a->alu_b), th.text);
         if (c.h > lh + S(14)) r_textf(FONT_BOLD, c.x, c.y + lh, th.acc, "= %02X (%d)", a->alu_out, a->alu_out);
-    } else r_text(FONT_UI, c.x, c.y, "idle", th.faint);
+    } else r_text(FONT_UI, c.x, c.y, TR("idle"), th.faint);
 
-    c = box(B[C_FLAGS], "FLAGS", on[C_FLAGS], "Status bits recorded by the last ALU operation.");
+    c = box(B[C_FLAGS], TR("FLAGS"), on[C_FLAGS], TR("Status bits recorded by the last ALU operation."));
     draw_flags(rect(c.x, c.y, c.w, imin(S(26), imax(S(16), c.h))), g->flags, 0);
 
     r_fill(info, th.inset); r_frame(info, th.line);
-    r_text(FONT_SMALL, info.x + S(10), info.y + S(8), "UP NEXT", th.dim);
+    r_text(FONT_SMALL, info.x + S(10), info.y + S(8), TR("UP NEXT"), th.dim);
     app_current_insn(s, sizeof s);
-    r_text_fit(FONT_UI, info.x + S(10), info.y + S(28), info.w - S(20), DBG->ex.state == EX_HALTED ? "(halted)" : s, th.acc2);
+    r_text_fit(FONT_UI, info.x + S(10), info.y + S(28), info.w - S(20), DBG->ex.state == EX_HALTED ? TR("(halted)") : s, th.acc2);
     if (info.h > S(70)) r_text_fit(FONT_SMALL, info.x + S(10), info.y + S(28) + lh, info.w - S(20),
-                                   fmt("%llu instr / %llu cyc", (unsigned long long)m->instructions, (unsigned long long)m->cycles), th.dim);
+                                   fmt(TR("%llu instr / %llu cyc"), (unsigned long long)m->instructions, (unsigned long long)m->cycles), th.dim);
     r_unclip();
 }

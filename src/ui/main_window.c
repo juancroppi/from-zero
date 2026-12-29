@@ -57,8 +57,9 @@ static void terminal_keys(void) {
     if (ui_key(K_PGDN)) app.scroll[0] += S(120);
 }
 
+static int tool_pad;
 static int tool(int *x, int y, const char *label, int style, const char *tip) {
-    Rect b = rect(*x, y, r_text_w(FONT_UI, label) + S(20), S(30));
+    Rect b = rect(*x, y, r_text_w(FONT_UI, label) + tool_pad, S(30));
     *x += b.w + S(5);
     ui_tip(b, "%s", tip);
     return ui_button(b, label, style);
@@ -70,7 +71,9 @@ static void topbar(Rect r) {
     r_fill(r, th.panel);
     r_hline(0, r.h - 1, r.w, th.line);
     int y = (r.h - S(30)) / 2, x = S(14);
-    int compact = r.w < S(1280);
+    int es = z8_lang() == Z8_LANG_ES;
+    int compact = r.w < S(es ? 1400 : 1280);
+    tool_pad = es && r.w < S(1100) ? S(12) : S(20);
 
     /* logo mark */
     Rect lg = rect(x, y + S(4), S(22), S(22));
@@ -78,31 +81,31 @@ static void topbar(Rect r) {
     r_fill(rect(lg.x + S(10), lg.y - S(2), S(3), S(6)), th.panel);
     int lw = S(30) + (compact ? 0 : r_text(FONT_BOLD, x + S(32), y + (S(30) - r_lh(FONT_BOLD)) / 2, "FROM ZERO", th.acc) + S(14));
     Rect home = rect(x, y, lw, S(30));
-    ui_tip(home, "Back to the welcome screen");
+    ui_tip(home, TR("Back to the welcome screen"));
     if (ui_hover(home)) ui.cursor = CUR_HAND;
     if (ui_clicked(home)) { z8_exec_pause(&DBG->ex); app.screen = SCR_WELCOME; }
     x += lw + S(6);
 
     menu_anchor = rect(x, y, S(56), S(30));
-    if (tool(&x, y, "FILE", app.menu_open ? BTN_ACTIVE : BTN_GHOST, "File and view options (F12)")) { app.menu_open = !app.menu_open; menu_from_keys = ui.focus == FOCUS_NAV; }
+    if (tool(&x, y, TR("FILE"), app.menu_open ? BTN_ACTIVE : BTN_GHOST, TR("File and view options (F12)"))) { app.menu_open = !app.menu_open; menu_from_keys = ui.focus == FOCUS_NAV; }
     x += S(6); r_vline(x, y + S(4), S(22), th.line2); x += S(12);
 
     Z8ExecState st = DBG->ex.state;
     int active = z8_exec_active(&DBG->ex);
     int ended = !app.stale && (st == EX_HALTED || st == EX_FAULT || st == EX_STOPPED);
     int dis = ended ? BTN_DISABLED : 0;
-    if (tool(&x, y, "BUILD", app.stale ? BTN_ACTIVE : 0, "Assemble the source into machine code (F7)")) app_assemble();
-    Rect run = rect(x, y, S(78), S(30));
+    if (tool(&x, y, TR("BUILD"), app.stale ? BTN_ACTIVE : 0, TR("Assemble the source into machine code (F7)"))) app_assemble();
+    Rect run = rect(x, y, imax(S(78), r_text_w(FONT_BOLD, TR("RUN")) + S(16)), S(30));
     app.tour_target[4] = run;
-    ui_tip(run, active ? "Pause execution (F5)" : "Run continuously (F5)");
-    if (ui_button(run, active ? "PAUSE" : "RUN", active ? BTN_ACTIVE : BTN_PRIMARY)) app_run_toggle();
+    ui_tip(run, active ? TR("Pause execution (F5)") : TR("Run continuously (F5)"));
+    if (ui_button(run, active ? TR("PAUSE") : TR("RUN"), active ? BTN_ACTIVE : BTN_PRIMARY)) app_run_toggle();
     x += run.w + S(5);
-    app.tour_target[2] = rect(x, y, r_text_w(FONT_UI, "STEP") + S(20), S(30));
-    if (tool(&x, y, "STEP", dis, "Step into: execute one instruction (F11)")) app_step(0);
-    if (tool(&x, y, "OVER", dis, "Step over: run a whole subroutine call (F10)")) app_step(1);
-    if (tool(&x, y, "OUT", dis | (CPU->call_depth ? 0 : BTN_DISABLED), "Step out: run until the current subroutine returns (Shift+F11)")) app_step(2);
-    if (tool(&x, y, "STOP", (st == EX_IDLE || st == EX_STOPPED || st == EX_READY) ? BTN_DISABLED : 0, "Stop this run, keeping state for inspection (Shift+F5)")) app_stop();
-    if (tool(&x, y, "RESET", 0, "Reset the machine and reload the program (Ctrl+R)")) app_reset();
+    app.tour_target[2] = rect(x, y, r_text_w(FONT_UI, TR("STEP")) + tool_pad, S(30));
+    if (tool(&x, y, TR("STEP"), dis, TR("Step into: execute one instruction (F11)"))) app_step(0);
+    if (tool(&x, y, TR("OVER"), dis, TR("Step over: run a whole subroutine call (F10)"))) app_step(1);
+    if (tool(&x, y, TR("OUT"), dis | (CPU->call_depth ? 0 : BTN_DISABLED), TR("Step out: run until the current subroutine returns (Shift+F11)"))) app_step(2);
+    if (tool(&x, y, TR("STOP"), (st == EX_IDLE || st == EX_STOPPED || st == EX_READY) ? BTN_DISABLED : 0, TR("Stop this run, keeping state for inspection (Shift+F5)"))) app_stop();
+    if (tool(&x, y, TR("RESET"), 0, TR("Reset the machine and reload the program (Ctrl+R)"))) app_reset();
 
     /* speed */
     x += S(8);
@@ -111,9 +114,9 @@ static void topbar(Rect r) {
     Rect dn = rect(sp.x, y, S(26), S(30)), up = rect(sp.x + sp.w - S(26), y, S(26), S(30));
     if (ui_button(dn, "-", BTN_GHOST) && app.speed > 0) app.speed--;
     if (ui_button(up, "+", BTN_GHOST) && app.speed < Z8_SPEED_COUNT - 1) app.speed++;
-    r_text_c(FONT_UI, sp, z8_speed_names[app.speed], th.acc3);
+    r_text_c(FONT_UI, sp, TR(z8_speed_names[app.speed]), th.acc3);
     if (ui.wheel && ui_hover(sp)) { app.speed = iclamp(app.speed + ui.wheel, 0, Z8_SPEED_COUNT - 1); ui.wheel = 0; }
-    ui_tip(rect(sp.x + S(26), y, sp.w - S(52), S(30)), "Execution speed in instructions per second. Slow it down to watch each step.");
+    ui_tip(rect(sp.x + S(26), y, sp.w - S(52), S(30)), TR("Execution speed in instructions per second. Slow it down to watch each step."));
     x += sp.w + S(16);
 
     /* status */
@@ -132,7 +135,8 @@ static void topbar(Rect r) {
     }
 }
 
-static Rect menu_rect(void) { return rect(menu_anchor.x, menu_anchor.y + menu_anchor.h + S(4), S(250), 10 * S(30) + S(8)); }
+#define MENU_N 11
+static Rect menu_rect(void) { return rect(menu_anchor.x, menu_anchor.y + menu_anchor.h + S(4), S(TR2(250, 300)), MENU_N * S(30) + S(8)); }
 
 static void menu(void) {
     static int ksel = -1;
@@ -140,25 +144,29 @@ static void menu(void) {
     Rect m = menu_rect();
     r_fill_a(rect(m.x + 4, m.y + 4, m.w, m.h), 0, 140);
     r_fill(m, th.panel2); r_frame(m, th.line2);
-    char th_l[48]; snprintf(th_l, sizeof th_l, "Theme: %s", theme_name(app.theme));
-    const char *it[10][2] = {{"New program", "Ctrl+N"}, {"Open...", "Ctrl+O"}, {"Save", "Ctrl+S"}, {"Save as...", "Ctrl+Shift+S"},
-                             {"Export machine code...", "Ctrl+E"}, {"Sidebar", app.show_side ? "on" : "off"},
-                             {"Machine code column", app.show_bytes ? "on" : "off"}, {"CRT effect", app.crt ? "on" : "off"},
-                             {th_l, ""}, {"Guided tour", ""}};
+    char th_l[48]; snprintf(th_l, sizeof th_l, TR("Theme: %s"), TR(theme_name(app.theme)));
+    const char *it[MENU_N][2] = {{TR("New program"), "Ctrl+N"}, {TR("Open..."), "Ctrl+O"}, {TR("Save"), "Ctrl+S"}, {TR("Save as..."), "Ctrl+Shift+S"},
+                             {TR("Export machine code..."), "Ctrl+E"},
+                             {"Idioma / Language", TR2("English", "Español")}, {TR("Sidebar"), app.show_side ? TR("on") : TR("off")},
+                             {TR("Machine code column"), app.show_bytes ? TR("on") : TR("off")}, {TR("CRT effect"), app.crt ? TR("on") : TR("off")},
+                             {th_l, ""}, {TR("Guided tour"), ""}};
     int pick = -1;
     if (menu_from_keys) { ksel = 0; menu_from_keys = 0; }
-    if (ui_key(K_DOWN) || (ui.key == K_TAB && !ui.shift && ui_key(K_TAB))) ksel = (ksel + 1) % 10;
-    if (ui_key(K_UP) || ui_key(K_TAB)) ksel = ksel <= 0 ? 9 : ksel - 1;
+    if (ui_key(K_DOWN) || (ui.key == K_TAB && !ui.shift && ui_key(K_TAB))) ksel = (ksel + 1) % MENU_N;
+    if (ui_key(K_UP) || ui_key(K_TAB)) ksel = ksel <= 0 ? MENU_N - 1 : ksel - 1;
     if ((ui_key(K_ENTER) || ui_key(K_SPACE)) && ksel >= 0) pick = ksel;
-    for (int i = 0; i < 10; i++) {
+    for (int i = 0; i < MENU_N; i++) {
         Rect b = rect(m.x + 1, m.y + S(4) + i * S(30), m.w - 2, S(30));
-        if (i == 5 || i == 9) r_hline(b.x + S(8), b.y, b.w - S(16), th.line2);
+        if (i == 5 || i == MENU_N - 1) r_hline(b.x + S(8), b.y, b.w - S(16), th.line2);
         int h = ui_hover(b) || ksel == i;
         if (h) { r_fill(b, mix(th.panel2, th.acc, .15f)); ui.cursor = CUR_HAND; }
         r_text(FONT_UI, b.x + S(12), b.y + (b.h - r_lh(FONT_UI)) / 2, it[i][0], h ? th.acc : th.text);
         r_text_r(FONT_SMALL, b.x + b.w - S(12), b.y + (b.h - r_lh(FONT_SMALL)) / 2, it[i][1], th.dim);
+        if (ui.observe) ui.observe(b, it[i][0], 1);
         if (ui_mouse_clicked(b)) pick = i;
     }
+    if (pick == 5) { app_set_lang(z8_lang() == Z8_LANG_ES ? Z8_LANG_EN : Z8_LANG_ES); return; }
+    if (pick > 5) pick--;
     if (pick < 0) return;
     if (pick < 5 || pick == 9) { app.menu_open = 0; ksel = -1; }
     switch (pick) {
@@ -206,13 +214,13 @@ static void code_view(Rect r) {
                 r_wrap(FONT_SMALL, b.x + S(14), fy, w, app.check.detail, th.dim, 1);
             }
             Rect cb = rect(b.x + b.w - S(84), b.y + b.h - S(28), S(72), S(22));
-            r_text_fit(FONT_SMALL, b.x + S(14), cb.y + (cb.h - r_lh(FONT_SMALL)) / 2, w - S(84), solved ? "SOLVED" : e->expect, solved ? th.acc : th.acc2);
-            ui_tip(cb, "Run your solution against the hidden tests");
-            if (ui_button(cb, "CHECK", 0)) { if (z8_exec_active(&DBG->ex)) z8_exec_pause(&DBG->ex); app_check_challenge(); }
+            r_text_fit(FONT_SMALL, b.x + S(14), cb.y + (cb.h - r_lh(FONT_SMALL)) / 2, w - S(84), solved ? TR("SOLVED") : e->expect, solved ? th.acc : th.acc2);
+            ui_tip(cb, TR("Run your solution against the hidden tests"));
+            if (ui_button(cb, TR("CHECK"), 0)) { if (z8_exec_active(&DBG->ex)) z8_exec_pause(&DBG->ex); app_check_challenge(); }
         } else {
             r_text_fit(FONT_UI, b.x + S(14), b.y + S(7), w - S(60), e->desc, th.dim);
             r_text_r(FONT_SMALL, b.x + b.w - S(12), b.y + S(9), "INFO >", th.acc3);
-            ui_tip(b, "%s\n\nExpected: %s", e->desc, e->expect);
+            ui_tip(b, TR("%s\n\nExpected: %s"), e->desc, e->expect);
             if (ui_hover(b)) ui.cursor = CUR_HAND;
             if (ui_clicked(b)) app.view = VIEW_INFO;
         }
@@ -228,11 +236,11 @@ static void code_view(Rect r) {
     int hy = help.y + (help.h - r_lh(FONT_SMALL)) / 2;
     if (d) {
         int k = r_text(FONT_SMALL, help.x + S(12), hy, d->mnemonic, th.acc);
-        r_text_fit(FONT_SMALL, help.x + S(22) + k, hy, help.w - k - S(34), d->behavior, th.dim);
+        r_text_fit(FONT_SMALL, help.x + S(22) + k, hy, help.w - k - S(34), TR(d->behavior), th.dim);
         if (ui_mouse_clicked(help)) app_show_isa(mn);
     } else {
-        const char *hint = "F1 instruction reference   F9 breakpoint   Ctrl+/ comment   Ctrl+Tab next pane";
-        if (r_text_w(FONT_SMALL, hint) > help.w - S(24)) hint = "F1 reference   F9 breakpoint   Ctrl+Tab next pane";
+        const char *hint = TR("F1 instruction reference   F9 breakpoint   Ctrl+/ comment   Ctrl+Tab next pane");
+        if (r_text_w(FONT_SMALL, hint) > help.w - S(24)) hint = TR("F1 reference   F9 breakpoint   Ctrl+Tab next pane");
         r_text_fit(FONT_SMALL, help.x + S(12), hy, help.w - S(24), hint, th.faint);
     }
 
@@ -254,7 +262,7 @@ static void statusbar(Rect r) {
     r_fill(r, th.panel); r_hline(0, r.y, r.w, th.line);
     int y = r.y + (r.h - r_lh(FONT_SMALL)) / 2;
     char right[128];
-    snprintf(right, sizeof right, "%sLn %d, Col %d   PC %04X   %llu cyc", app.stale ? "MODIFIED - press F7   " : "",
+    snprintf(right, sizeof right, TR("%sLn %d, Col %d   PC %04X   %llu cyc"), app.stale ? TR("MODIFIED - press F7   ") : "",
              ed_cursor_line(), ed_cursor_col(), CPU->regs.pc, (unsigned long long)CPU->cycles);
     r_text_r(FONT_SMALL, r.w - S(12), y, right, app.stale ? th.acc2 : th.dim);
     Color c = app.status_level == LOG_ERR ? th.err : app.status_level == LOG_WARN ? th.acc2 : app.status_level == LOG_OK ? th.acc : th.dim;
@@ -308,13 +316,19 @@ static void workspace(void) {
     static const char *names[VIEW_COUNT] = {"CODE", "CPU", "MEMORY", "MACHINE", "HARDWARE", "INFO", "LEARN"};
     r_fill(rect(lw, top, cw, S(34)), th.panel);
     r_hline(lw, top + S(34), cw, th.line);
-    int total = 0; for (int i = 0; i < VIEW_COUNT; i++) total += r_text_w(FONT_UI, names[i]);
+    const char *lab[VIEW_COUNT];
+    int total = 0; for (int i = 0; i < VIEW_COUNT; i++) total += r_text_w(FONT_UI, lab[i] = TR(names[i]));
+    if (z8_lang() == Z8_LANG_ES && total + VIEW_COUNT * S(8) + S(12) > cw) {
+        static const char *brief[VIEW_COUNT] = {"CÓD", "CPU", "MEM", "MÁQ", "HW", "INFO", "GUÍA"};
+        total = 0; for (int i = 0; i < VIEW_COUNT; i++) total += r_text_w(FONT_UI, lab[i] = brief[i]);
+    }
     int padw = iclamp((cw - total - S(12)) / VIEW_COUNT, S(4), S(26));
     int x = lw + S(6);
     for (int i = 0; i < VIEW_COUNT; i++) {
-        Rect t = rect(x, top, r_text_w(FONT_UI, names[i]) + padw, S(34));
-        ui_tip(t, "Ctrl+%d", i + 1);
-        if (ui_tab(t, names[i], app.view == i)) {
+        Rect t = rect(x, top, r_text_w(FONT_UI, lab[i]) + padw, S(34));
+        if (lab[i] != TR(names[i])) ui_tip(t, "%s (Ctrl+%d)", TR(names[i]), i + 1);
+        else ui_tip(t, "Ctrl+%d", i + 1);
+        if (ui_tab(t, lab[i], app.view == i)) {
             app.view = i;
             if (ui.focus == FOCUS_EDITOR || ui.focus == FOCUS_MEM || ui.focus == FOCUS_FIELD)
                 ui.focus = i == VIEW_CODE ? FOCUS_EDITOR : i == VIEW_MEM ? FOCUS_MEM : FOCUS_NONE;
@@ -470,9 +484,9 @@ static LRESULT CALLBACK wndproc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             in_frame = 1;
             UINT n = DragQueryFileW((HDROP)wp, 0, NULL, 0);
             if (n >= 1024 || (n && DragQueryFileW((HDROP)wp, 0, w, 1024) && !WideCharToMultiByte(CP_UTF8, 0, w, -1, p, sizeof p, NULL, NULL)))
-                plat_error("The file path is too long.");
+                plat_error(TR("The file path is too long."));
             else if (n && (GetFileAttributesW(w) & FILE_ATTRIBUTE_DIRECTORY) && GetFileAttributesW(w) != INVALID_FILE_ATTRIBUTES)
-                plat_error("Drop a program file, not a folder.");
+                plat_error(TR("Drop a program file, not a folder."));
             else if (n) { app.menu_open = 0; app_open_path(p); }
             in_frame = 0; need_frame = 1;
         }
@@ -513,6 +527,7 @@ static int screenshot(int argc, char **argv) {
 }
 
 int main_window_run(int argc, char **argv) {
+    z8_lang_set(Z8_LANG_ES); /* startup errors precede app_init */
     if (argc > 2 && !strcmp(argv[1], "--shot")) return screenshot(argc, argv);
     /* The manifest requests per-monitor v2 awareness; these cover hosts without it. */
     HMODULE u32 = GetModuleHandleW(L"user32.dll");
@@ -534,7 +549,7 @@ int main_window_run(int argc, char **argv) {
     r_resize(w, h);
     fz_hwnd = CreateWindowExW(WS_EX_ACCEPTFILES, wc.lpszClassName, L"FROM ZERO", WS_OVERLAPPEDWINDOW,
                               wa.left + (wa.right - wa.left - w) / 2, wa.top + (wa.bottom - wa.top - h) / 2, w, h, NULL, NULL, wc.hInstance, NULL);
-    if (!fz_hwnd) { plat_error("Could not create the application window."); return 1; }
+    if (!fz_hwnd) { plat_error(TR("Could not create the application window.")); return 1; }
     if (get_dpi && get_dpi(fz_hwnd) && get_dpi(fz_hwnd) != dpi) {
         set_scale(scale_for(get_dpi(fz_hwnd), wa));
         w = imin(S(1440), wa.right - wa.left); h = imin(S(900), wa.bottom - wa.top);

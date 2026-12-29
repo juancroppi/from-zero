@@ -45,13 +45,15 @@ add_library(zero8 STATIC
   src/project/library.c
   src/project/challenge.c
   src/project/settings.c
+  src/i18n/i18n.c
+  src/i18n/es.c
 )
 target_compile_definitions(zero8 PUBLIC FZ_VERSION="${PROJECT_VERSION}")
 target_include_directories(zero8 PUBLIC src)
 target_link_libraries(zero8 PUBLIC shell32)
 target_include_directories(zero8 PRIVATE asm)
 
-file(GLOB Z8_EXAMPLES CONFIGURE_DEPENDS examples/*/*.z8asm)
+file(GLOB Z8_EXAMPLES CONFIGURE_DEPENDS examples/*/*.z8asm examples/es/*/*.z8asm)
 set(Z8_GEN ${CMAKE_BINARY_DIR}/generated/examples_data.c)
 file(MAKE_DIRECTORY ${CMAKE_BINARY_DIR}/generated)
 add_custom_command(OUTPUT ${Z8_GEN}
@@ -64,9 +66,9 @@ target_sources(zero8 PRIVATE ${Z8_GEN})
 enable_testing()
 add_executable(zero8_tests
   tests/test_main.c tests/test_cpu.c tests/test_memory.c tests/test_instructions.c
-  tests/test_assembler.c tests/test_execution.c tests/test_library.c tests/test_audit.c tests/test_release.c)
+  tests/test_assembler.c tests/test_execution.c tests/test_library.c tests/test_audit.c tests/test_release.c tests/test_i18n.c)
 target_link_libraries(zero8_tests zero8)
-foreach(t cpu memory instructions assembler execution examples audit release)
+foreach(t cpu memory instructions assembler execution examples audit release i18n)
   add_test(NAME ${t} COMMAND zero8_tests ${t})
 endforeach()
 

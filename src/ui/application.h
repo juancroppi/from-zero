@@ -15,7 +15,7 @@ enum { SIDE_EXAMPLES, SIDE_FILES, SIDE_ISA };
 enum { BOT_TERM, BOT_TRACE, BOT_MSG, BOT_LOG };
 enum { LOG_INFO, LOG_OK, LOG_WARN, LOG_ERR };
 
-typedef struct { int level; char text[200]; } LogLine;
+typedef struct { int level; char text[320]; } LogLine;
 #define LOG_CAP 200
 #define TOUR_STEPS 7
 
@@ -33,7 +33,7 @@ typedef struct {
     double step_acc, frame_until, last_step_time;
     float left_w, right_w, bottom_h; /* unscaled */
     LogLine log[LOG_CAP]; int nlog;
-    char status[200]; int status_level; double status_time;
+    char status[320]; int status_level; double status_time;
     /* memory view */
     int mem_sel, mem_top, mem_fmt, mem_follow, mem_nibble;
     char mem_query[64];
@@ -64,6 +64,8 @@ extern App app;
 
 void app_init(void);
 void app_shutdown(void);
+/* Switches the interface language (Z8_LANG_ES or Z8_LANG_EN). */
+void app_set_lang(int lang);
 /* Load preferences from `path` and keep that file updated. */
 void app_settings_open(const char *path);
 void app_settings_flush(void);

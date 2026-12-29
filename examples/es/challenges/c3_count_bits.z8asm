@@ -1,0 +1,15 @@
+; @name Desafío: Contar bits
+; @level Desafío
+; @desc Contá cuántos bits valen 1 en el valor guardado en 'value' e imprimí la cantidad. Las pruebas ocultas ponen otros bytes en 'value'.
+; @expect Salida: 6
+; @concepts Desplazamientos, bandera de acarreo
+; @goal 6
+
+start:
+    LDM A, [value]
+    LDI B, 0            ; contador de bits
+    ; TODO: contar en B los bits en 1 de A
+
+    PRINT B
+    HLT
+value: .db 0b10110111

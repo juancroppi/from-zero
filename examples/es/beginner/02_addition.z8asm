@@ -1,0 +1,15 @@
+; @name Suma
+; @level Principiante
+; @desc Carga dos números en registros, los suma en la ALU e imprime el resultado.
+; @expect La terminal muestra "Resultado: 30" y el registro A contiene 30 (0x1E).
+; @concepts LDI, ADD, registros
+
+start:
+    LDI A, 10           ; A = 10
+    LDI B, 20           ; B = 20
+    ADD A, B            ; A = A + B
+    PRINT label
+    PRINT A             ; imprime A como numero decimal
+    HLT
+
+label: .asciz "Resultado: "

@@ -1,0 +1,66 @@
+; @name Subrutinas
+; @level Intermedio
+; @desc Rutinas reutilizables imprimen números en hexadecimal y dibujan separadores. Los argumentos viajan en registros y cada rutina preserva los registros que toma prestados.
+; @expect Una tabla de valores decimales y hexadecimales: "10 = 0x0A", "127 = 0x7F", "200 = 0xC8", "255 = 0xFF" entre líneas de guiones.
+; @concepts Convenciones de llamada, preservación de registros, tablas de búsqueda
+
+start:
+    CALL rule
+    LDI B, 0
+each:
+    LDM A, [vals+B]
+    CALL row
+    INC B
+    CMP B, 4
+    JNZ each
+    CALL rule
+    HLT
+
+; row: imprime "A = 0xHH"
+row:
+    PRINT A
+    PRINT eq
+    CALL hex8
+    PRINT nl
+    RET
+
+; hex8: imprime A como dos digitos hex, preservando A
+hex8:
+    PUSH A
+    SHR A
+    SHR A
+    SHR A
+    SHR A
+    CALL nibble
+    POP A
+    PUSH A
+    AND A, 0x0F
+    CALL nibble
+    POP A
+    RET
+
+nibble:
+    PUSH B
+    PUSH C
+    MOV B, A
+    LDM C, [0xFF50+B]   ; digitos hex guardados en la ROM del sistema
+    OUT C
+    POP C
+    POP B
+    RET
+
+rule:
+    PUSH A
+    PUSH C
+    LDI A, '-'
+    LDI C, 12
+r1: OUT A
+    LOOP r1
+    PRINT nl
+    POP C
+    POP A
+    RET
+
+vals: .db 10, 127, 200, 255
+eq: .asciz " = 0x"
+nl: .asciz "\n"

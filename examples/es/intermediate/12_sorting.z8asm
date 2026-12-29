@@ -1,0 +1,47 @@
+; @name Ordenamiento
+; @level Intermedio
+; @desc Ordenamiento burbuja. Se comparan e intercambian valores vecinos hasta que una pasada completa no hace ningún intercambio.
+; @expect Muestra "Antes:   64 25 12 90 22 11 25 3" y "Despues: 3 11 12 22 25 25 64 90".
+; @concepts Algoritmos in situ, bucles anidados, subrutinas
+
+N = 8
+
+start:
+    PRINT t1
+    CALL show
+pass:
+    LDI D, 0            ; hubo intercambio?
+    LDI B, 0
+inner:
+    LDM A, [arr+B]
+    LDM C, [arr+1+B]
+    CMP C, A
+    JNC noswap
+    STM [arr+B], C
+    STM [arr+1+B], A
+    LDI D, 1
+noswap:
+    INC B
+    CMP B, N-1
+    JNZ inner
+    CMP D, 0
+    JNZ pass
+    PRINT t2
+    CALL show
+    HLT
+
+show:
+    LDI B, 0
+    LDI C, ' '
+sh1:
+    LDM A, [arr+B]
+    PRINT A
+    OUT C
+    INC B
+    CMP B, N
+    JNZ sh1
+    RET
+
+arr: .db 64, 25, 12, 90, 22, 11, 25, 3
+t1: .asciz "Antes:   "
+t2: .asciz "\nDespues: "

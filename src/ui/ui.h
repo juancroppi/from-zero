@@ -2,6 +2,7 @@
 #ifndef FZ_UI_H
 #define FZ_UI_H
 #include "renderer.h"
+#include "i18n/i18n.h"
 
 /* Key codes match Win32 virtual keys. */
 enum { K_BACK = 8, K_TAB = 9, K_ENTER = 13, K_ESC = 27, K_SPACE = 32, K_PGUP = 33, K_PGDN = 34, K_END = 35,
@@ -19,7 +20,7 @@ typedef struct {
     const void *active;
     const void *field;
     double now, dt;
-    char tip[512];
+    char tip[1024];
     int blocked;
     int animating;
     /* Optional observer used by automated UI tests. */

@@ -1,4 +1,5 @@
 #include "lexer.h"
+#include "i18n/i18n.h"
 #include <ctype.h>
 #include <stdio.h>
 #include <string.h>
@@ -31,7 +32,7 @@ static int escape(int c) {
 static int err(Z8Line *L, int col, int len, const char *msg) {
     Z8Token *t = &L->tok[L->count < Z8_MAX_TOKENS - 1 ? L->count++ : Z8_MAX_TOKENS - 1];
     t->type = T_ERROR; t->col = col + 1; t->len = len > 0 ? len : 1; t->value = 0;
-    snprintf(t->text, sizeof t->text, "%s", msg);
+    snprintf(t->text, sizeof t->text, "%s", TR(msg));
     t->text_len = (int)strlen(t->text);
     return 0;
 }
@@ -45,8 +46,8 @@ static int number(const char *s, int len, int i, int base, int start, Z8Token *t
         } else {
             int d = digit_val((unsigned char)s[i]);
             if (d >= base) {
-                char msg[64];
-                snprintf(msg, sizeof msg, "Invalid digit '%c' in %s number", s[i], base == 16 ? "hexadecimal" : base == 2 ? "binary" : "decimal");
+                char msg[96];
+                snprintf(msg, sizeof msg, TR("Invalid digit '%c' in %s number"), s[i], base == 16 ? "hexadecimal" : base == 2 ? TR("binary") : "decimal");
                 return err(L, i, 1, msg);
             }
             v = v * base + d; digits++;
@@ -129,7 +130,7 @@ int z8_lex_line(const char *s, int len, Z8Line *L) {
                 t->type = T_OP; t->value = c; break;
             default: {
                 char msg[48];
-                snprintf(msg, sizeof msg, "Unexpected character '%c'", c >= 32 && c < 127 ? c : '?');
+                snprintf(msg, sizeof msg, TR("Unexpected character '%c'"), c >= 32 && c < 127 ? c : '?');
                 return err(L, st, 1, msg);
             }
             }

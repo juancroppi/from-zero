@@ -140,6 +140,7 @@ static void release_features(void) {
     app_shutdown(); app_init();
     z8_write_file(cfg, "\x01\x02junk", 6); app_settings_open(cfg); CHECK(app.theme == 0 && app.show_side);
     remove(cfg); app.settings_path[0] = 0;
+    app_set_lang(Z8_LANG_EN);
 
     /* DPI scales */
     load("sorting");
@@ -152,10 +153,68 @@ static void release_features(void) {
     r_init(1); r_resize(1440, 900);
 }
 
+static void language(void) {
+    char cfg[600]; plat_settings_path(cfg, sizeof cfg); remove(cfg);
+    app_shutdown(); app_init(); app_settings_open(cfg);
+    CHECK(z8_lang() == Z8_LANG_ES);
+    app.screen = SCR_WELCOME; ui.focus = FOCUS_NONE;
+    click("English"); CHECK(z8_lang() == Z8_LANG_EN && app.screen == SCR_WELCOME);
+    frame();
+    app_shutdown(); app_init(); app_settings_open(cfg); CHECK(z8_lang() == Z8_LANG_EN);
+    app.screen = SCR_WELCOME;
+    click("Español"); CHECK(z8_lang() == Z8_LANG_ES);
+
+    load("hello");
+    CHECK(!strcmp(app.name, "Hola Mundo") && strstr(ed_text(), "Hola, Mundo!"));
+    ed_toggle_break(4); app_sync_breaks(); CHECK(DBG->nbreaks == 1);
+    app.view = VIEW_INFO;
+    click("ARCHIVO"); click("Idioma / Language");
+    CHECK(z8_lang() == Z8_LANG_EN && app.menu_open && app.view == VIEW_INFO);
+    CHECK(!strcmp(app.name, "Hello World") && strstr(ed_text(), "Hello, World!") && DBG->nbreaks == 1 && !app.dirty);
+    click("Idioma / Language"); key(K_ESC, 0, 0);
+    CHECK(z8_lang() == Z8_LANG_ES);
+    ed_nbreaks = 0; app_sync_breaks();
+    click("EJECUTAR"); settle(); CHECK(strstr(CPU->io.term, "Hola, Mundo!") != NULL);
+
+    /* a paused run and edited code are left alone */
+    click("REINICIAR"); click("PASO");
+    app_set_lang(Z8_LANG_EN); CHECK(CPU->instructions == 1 && !strcmp(app.name, "Hello World"));
+    app_set_lang(Z8_LANG_ES);
+    app.view = VIEW_CODE; ui.focus = FOCUS_EDITOR; ed_goto(1, 1); type(";"); frame();
+    app_set_lang(Z8_LANG_EN); CHECK(app.dirty && ed_text()[0] == ';');
+    app_set_lang(Z8_LANG_ES);
+
+    app.dirty = 0; app_new(); CHECK(!strcmp(app.name, "sin título") && strstr(ed_text(), "La respuesta es"));
+    source("FOO\nBAR"); CHECK(strstr(app.status, "2 errores") != NULL);
+    app_set_lang(Z8_LANG_EN); CHECK(strstr(app.live->diags[0].msg, "Unknown") != NULL);
+    app_set_lang(Z8_LANG_ES);
+
+    /* every view renders in Spanish, also at the minimum size */
+    load("subroutines");
+    for (int i = 0; i < 12; i++) app_step(0);
+    for (int z = 0; z < 2; z++) {
+        if (z) r_resize(1000, 640);
+        for (int v = 0; v < VIEW_COUNT; v++) {
+            app.view = v; app.side = v % 3; app.bottom = v % 4; frame();
+            W *w = find("+"); CHECK(w && w->r.x + w->r.w + S(110) < g_w);
+        }
+        app.view = VIEW_CPU;
+        for (int p = 0; p < 6; p++) { app.cpu_phase = p; frame(); }
+        app.view = VIEW_LEARN;
+        for (int p = 0; p < 9; p++) { app.learn_page = p; frame(); }
+    }
+    r_resize(1440, 900);
+    app.side = SIDE_EXAMPLES; app.cpu_phase = -1; app.learn_page = 0;
+    remove(cfg); app.settings_path[0] = 0;
+    app_set_lang(Z8_LANG_EN);
+}
+
 int main(int argc, char **argv) {
     snprintf(dir, sizeof dir, "%s\\fz_ui_test", getenv("TEMP"));
     _mkdir(dir);
     r_init(1); r_resize(1440, 900); app_init(); ui.observe = observe;
+    CHECK(z8_lang() == Z8_LANG_ES);
+    app_set_lang(Z8_LANG_EN);
 
     /* boot and welcome */
     frame(); CHECK(app.screen == SCR_BOOT);
@@ -288,6 +347,7 @@ int main(int argc, char **argv) {
     source("LDI A, 21\nLDI B, 2\nMUL A, B\nPRINT A\nHLT"); click("RUN"); settle(); CHECK(!app.solved[c1]);
 
     release_features();
+    language();
 
     int n = argc > 1 ? atoi(argv[1]) : 1500;
     fuzz(n);

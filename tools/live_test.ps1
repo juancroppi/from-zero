@@ -108,6 +108,7 @@ $Exe = (Resolve-Path $Exe).Path
 $home8 = Join-Path $env:TEMP ("fz_live_" + [char]0xF1 + [char]0x3A9 + "_" + $PID)
 New-Item -ItemType Directory -Force $home8, $Shots | Out-Null
 $env:FROMZERO_HOME = $home8
+[IO.File]::WriteAllText((Join-Path $home8 'settings.ini'), "FROMZERO-SETTINGS 1`nlang=1`n")  # checks expect English
 $script:fails = 0
 function Check($name, $ok) {
     if ($ok) { "PASS  $name"; return }

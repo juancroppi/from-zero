@@ -6,7 +6,7 @@
 #include <string.h>
 
 UI ui;
-static char last_tip[512];
+static char last_tip[1024];
 static double tip_since;
 static int tip_x, tip_y;
 

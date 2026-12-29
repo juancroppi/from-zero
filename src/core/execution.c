@@ -1,4 +1,5 @@
 #include "execution.h"
+#include "i18n/i18n.h"
 #include <string.h>
 
 const int z8_speeds[Z8_SPEED_COUNT] = {1, 2, 5, 20, 200, 5000, 0};
@@ -6,12 +7,12 @@ const char *const z8_speed_names[Z8_SPEED_COUNT] = {"1/s", "2/s", "5/s", "20/s",
 
 const char *z8_exec_state_name(Z8ExecState s) {
     static const char *n[] = {"IDLE", "READY", "RUNNING", "PAUSED", "AWAIT INPUT", "HALTED", "FAULT", "STOPPED"};
-    return n[s];
+    return TR(n[s]);
 }
 const char *z8_stop_reason_name(Z8StopReason r) {
     static const char *n[] = {"", "Paused by user", "Breakpoint hit", "BRK instruction", "Step complete",
                               "Program halted", "CPU fault", "Budget exhausted"};
-    return n[r];
+    return TR(n[r]);
 }
 
 void z8_exec_init(Z8Exec *e, Z8Machine *m) { memset(e, 0, sizeof *e); e->m = m; }

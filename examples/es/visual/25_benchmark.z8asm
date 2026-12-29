@@ -1,0 +1,47 @@
+; @name Rendimiento de CPU
+; @level Visual
+; @desc Ejecuta una mezcla fija de cargas de aritmética, memoria y llamadas. Al terminar, la vista Info informa la cantidad medida de instrucciones y ciclos.
+; @expect Imprime "Prueba completa". Los mismos totales de instrucciones y ciclos aparecen en cada ejecución.
+; @concepts Costo en ciclos, perfilado, repetibilidad
+
+start:
+    PRINT t1
+    LDI D, 20
+o1: LDI C, 0            ; 256 iteraciones
+i1: ADD A, C
+    XOR A, 0x55
+    ROL A
+    LOOP i1
+    DEC D
+    JNZ o1
+
+    PRINT t2
+    LDI D, 10
+o2: LDI B, 0
+i2: STM [0x3000+B], B
+    LDM A, [0x3000+B]
+    INC B
+    JNZ i2
+    DEC D
+    JNZ o2
+
+    PRINT t3
+    LDI D, 10
+o3: LDI C, 0
+i3: CALL work
+    LOOP i3
+    DEC D
+    JNZ o3
+    PRINT t4
+    HLT
+work:
+    LDI A, 200
+    LDI B, 7
+    DIV A, B
+    MUL A, B
+    RET
+
+t1: .asciz "Prueba de ALU...\n"
+t2: .asciz "Prueba de memoria...\n"
+t3: .asciz "Prueba de llamadas...\n"
+t4: .asciz "Prueba completa\n"

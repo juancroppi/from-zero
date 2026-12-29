@@ -1,0 +1,88 @@
+; @name Reloj digital
+; @level Avanzado
+; @desc Un reloj controlado por la interrupción del temporizador. Cada tic dura una cantidad fija de ciclos de CPU, así que solo mide tiempo simulado.
+; @expect El reloj avanza desde las 23:59:55, pasa la medianoche y los LEDs muestran los segundos en binario.
+; @concepts Interrupciones, EI/RETI, acarreo entre dígitos
+
+start:
+    LDI A, lo(tick)
+    OUT A, VECL
+    LDI A, hi(tick)
+    OUT A, VECH
+    LDI A, 16           ; una interrupcion cada 1024 ciclos
+    OUT A, TIMER
+    EI
+main:
+    CALL render
+    WAIT 30             ; ritmo para quien mira
+burn:
+    LDM A, [fired]      ; espera activa hasta que llega la interrupcion
+    CMP A, 0
+    JZ burn
+    LDI A, 0
+    STM [fired], A
+    JMP main
+
+tick:
+    PUSH A
+    LDI A, 1
+    STM [fired], A
+    LDM A, [sec]
+    INC A
+    CMP A, 60
+    JNZ s_ok
+    LDI A, 0
+    STM [sec], A
+    LDM A, [min]
+    INC A
+    CMP A, 60
+    JNZ m_ok
+    LDI A, 0
+    STM [min], A
+    LDM A, [hour]
+    INC A
+    CMP A, 24
+    JNZ h_ok
+    LDI A, 0
+h_ok:
+    STM [hour], A
+    JMP t_end
+m_ok:
+    STM [min], A
+    JMP t_end
+s_ok:
+    STM [sec], A
+t_end:
+    LDM A, [sec]
+    OUT A, LED
+    POP A
+    RETI
+
+render:
+    CLEAR
+    PRINT title
+    LDM A, [hour]
+    CALL two
+    LDI A, ':'
+    OUT A
+    LDM A, [min]
+    CALL two
+    LDI A, ':'
+    OUT A
+    LDM A, [sec]
+    CALL two
+    PRINT foot
+    RET
+two:
+    LDI B, 10
+    DIV A, B
+    PRINT A
+    PRINT B
+    RET
+
+fired: .db 0
+hour: .db 23
+min:  .db 59
+sec:  .db 55
+title: .asciz "RELOJ SIMULADO\n\n    "
+foot:  .asciz "\n\n(1 tic = 1024 ciclos de CPU)"

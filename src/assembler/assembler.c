@@ -1,4 +1,5 @@
 #include "assembler.h"
+#include "i18n/i18n.h"
 #include "parser.h"
 #include "core/isa.h"
 #include "core/registers.h"
@@ -32,7 +33,7 @@ static void diag(Asm *A, int warn, int col, int len, const char *fmt, ...) {
     p->diags = grow(p->diags, p->ndiags, &p->capdiags, sizeof *p->diags);
     Z8Diag *d = &p->diags[p->ndiags++];
     d->line = A->line; d->col = col; d->len = len; d->warning = warn;
-    va_list ap; va_start(ap, fmt); vsnprintf(d->msg, sizeof d->msg, fmt, ap); va_end(ap);
+    va_list ap; va_start(ap, fmt); vsnprintf(d->msg, sizeof d->msg, TR(fmt), ap); va_end(ap);
 }
 
 const Z8Symbol *z8_find_symbol(const Z8Program *p, const char *name) {
@@ -95,7 +96,7 @@ static int ranged(Asm *A, const Z8Operand *o, long lo, long hi, const char *what
     *v = 0;
     if (A->pass == 1) return 1;
     if (!eval(A, o, v, 0)) return 0;
-    if (*v < lo || *v > hi) { diag(A, 0, o->col, o->len, "%s %ld is out of range (%ld..%ld)", what, *v, lo, hi); return 0; }
+    if (*v < lo || *v > hi) { diag(A, 0, o->col, o->len, "%s %ld is out of range (%ld..%ld)", TR(what), *v, lo, hi); return 0; }
     return 1;
 }
 

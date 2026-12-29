@@ -1,11 +1,12 @@
 #include "parser.h"
+#include "i18n/i18n.h"
 #include "core/registers.h"
 #include <stdio.h>
 #include <string.h>
 
 static int perr(Z8Stmt *st, const Z8Token *t, const char *msg) {
     st->err_col = t->col; st->err_len = t->len;
-    snprintf(st->err, sizeof st->err, "%s", msg);
+    snprintf(st->err, sizeof st->err, "%s", TR(msg));
     return 0;
 }
 
@@ -76,7 +77,7 @@ int z8_parse_line(const Z8Line *L, Z8Stmt *st) {
 static long efail(Z8Eval *e, const Z8Token *t, const char *fmt, const char *arg) {
     if (!e->failed) {
         e->failed = 1; e->err_col = t->col; e->err_len = t->len;
-        snprintf(e->err, sizeof e->err, fmt, arg);
+        snprintf(e->err, sizeof e->err, TR(fmt), arg);
     }
     return 0;
 }

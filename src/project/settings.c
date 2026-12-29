@@ -10,7 +10,7 @@ static const struct { const char *key; size_t off; int lo, hi, def; } keys[] = {
 #define K(n, lo, hi, d) {#n, offsetof(Z8Settings, n), lo, hi, d}
     K(theme, 0, 2, 0), K(crt, 0, 1, 0), K(show_side, 0, 1, 1), K(show_bytes, 0, 1, 1),
     K(cpu_animate, 0, 1, 1), K(mem_fmt, 0, 3, 0), K(left_w, 180, 400, 230),
-    K(right_w, 250, 420, 290), K(bottom_h, 100, 4000, 230),
+    K(right_w, 250, 420, 290), K(bottom_h, 100, 4000, 230), K(lang, 0, 1, 0),
 };
 #define NKEYS (int)(sizeof keys / sizeof *keys)
 #define FIELD(s, i) (*(int *)((char *)(s) + keys[i].off))

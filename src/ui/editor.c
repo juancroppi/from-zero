@@ -324,7 +324,7 @@ void ed_draw(Rect r, const EdView *v) {
     if (ui_hover(gr)) {
         ui.cursor = CUR_HAND;
         const Z8Diag *d = diag_at(v->prog, ml + 1);
-        if (d) ui_tip(gr, "Line %d: %s", ml + 1, d->msg); else ui_tip(gr, "Click to toggle a breakpoint (F9)");
+        if (d) ui_tip(gr, TR("Line %d: %s"), ml + 1, d->msg); else ui_tip(gr, TR("Click to toggle a breakpoint (F9)"));
         if (ui_mouse_clicked(gr)) ed_toggle_break(ml + 1);
     }
     if (ui_hover(text)) ui.cursor = CUR_IBEAM;

@@ -1,0 +1,15 @@
+; @name Desafío: Cuenta regresiva
+; @level Desafío
+; @desc Imprimí una cuenta regresiva desde A hasta 1, un número por línea, seguida de "Despegue!". A empieza en 5; las pruebas ocultas usan otros valores entre 1 y 20.
+; @expect Salida: 5 4 3 2 1 en líneas separadas y luego Despegue!
+; @concepts Bucles, DEC, JNZ
+; @goal 5\n4\n3\n2\n1\nDespegue!
+
+start:
+    LDI A, 5
+    ; TODO: escribir el bucle
+
+    PRINT go
+    HLT
+nl: .asciz "\n"
+go: .asciz "Despegue!"

@@ -1,0 +1,38 @@
+; @name Números primos
+; @level Avanzado
+; @desc Busca primos menores que 100 por divisiones sucesivas y se detiene cuando el cuadrado del divisor supera al candidato.
+; @expect Los 25 primos del 2 al 97.
+; @concepts División por prueba, bucles anidados, salida anticipada
+
+LIMIT = 100
+
+start:
+    LDI D, 2            ; candidato
+    LDI C, ' '
+cand:
+    LDI A, 2
+    STM [div], A
+trial:
+    LDM A, [div]
+    MOV B, A
+    MUL A, B            ; A = div*div
+    CMP D, A
+    JC prime            ; candidato < div*div
+    MOV A, D
+    LDM B, [div]
+    DIV A, B
+    CMP B, 0
+    JZ nextc
+    LDM A, [div]
+    INC A
+    STM [div], A
+    JMP trial
+prime:
+    PRINT D
+    OUT C
+nextc:
+    INC D
+    CMP D, LIMIT
+    JNZ cand
+    HLT
+div: .db 0

@@ -1,0 +1,24 @@
+; @name Conversor binario
+; @level Principiante
+; @desc Convierte un número a binario desplazando los bits de a uno. Cada bit pasa por la bandera de acarreo.
+; @expect La terminal muestra "181 = 10110101" y los LEDs muestran el mismo patrón.
+; @concepts SHL, bandera de acarreo, saltos condicionales, caracteres
+
+NUMBER = 181
+
+start:
+    LDI A, NUMBER
+    OUT A, LED
+    PRINT A
+    PRINT eq
+    LDI C, 8
+next:
+    LDI B, '0'
+    SHL A               ; bit mas alto -> acarreo
+    JNC emit
+    LDI B, '1'
+emit:
+    OUT B
+    LOOP next
+    HLT
+eq: .asciz " = "

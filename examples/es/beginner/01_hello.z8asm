@@ -1,0 +1,13 @@
+; @name Hola Mundo
+; @level Principiante
+; @desc Imprime un saludo guardado en memoria. La cadena termina con un byte cero, que le indica a PRINT dónde detenerse.
+; @expect La terminal muestra "Hola, Mundo!" y la CPU se detiene.
+; @concepts Etiquetas, cadenas en memoria, PRINT, HLT
+
+; Tu primer programa para ZERO-8.
+start:
+    PRINT greeting      ; envia a la terminal el texto en 'greeting'
+    HLT                 ; detiene la CPU
+
+greeting:
+    .asciz "Hola, Mundo!\n"

@@ -1,4 +1,5 @@
 #include "cpu.h"
+#include "i18n/i18n.h"
 #include "lowlevel.h"
 #include <stdarg.h>
 #include <stdio.h>
@@ -10,7 +11,7 @@
 const char *z8_fault_name(Z8Fault f) {
     static const char *n[] = {"No fault", "Invalid opcode", "Invalid memory access", "Division by zero",
                               "Stack overflow", "Stack underflow", "Invalid program counter", "Invalid operand"};
-    return f < FAULT_COUNT ? n[f] : "?";
+    return f < FAULT_COUNT ? TR(n[f]) : "?";
 }
 
 void z8_machine_reset(Z8Machine *m) {
@@ -80,7 +81,7 @@ static Z8StepResult fault(Z8Machine *m, Z8Fault f, const char *fmt, ...) {
     m->fault_addr = m->regs.pc;
     va_list ap;
     va_start(ap, fmt);
-    vsnprintf(m->fault_msg, sizeof m->fault_msg, fmt, ap);
+    vsnprintf(m->fault_msg, sizeof m->fault_msg, TR(fmt), ap);
     va_end(ap);
     return STEP_FAULT;
 }
@@ -169,7 +170,7 @@ Z8StepResult z8_step(Z8Machine *m) {
 
     /* FETCH + DECODE */
     Z8Fault f = z8_fetch(m, pc, &a->insn);
-    if (f == FAULT_PC) return fault(m, f, "Cannot execute code at 0x%04X (%s region)", pc, z8_region_at(pc)->name);
+    if (f == FAULT_PC) return fault(m, f, "Cannot execute code at 0x%04X (%s region)", pc, TR(z8_region_at(pc)->name));
     if (f == FAULT_OPCODE) return fault(m, f, "Opcode 0x%02X at 0x%04X is not a ZERO-8 instruction", a->insn.bytes[0], pc);
     if (f == FAULT_OPERAND) return fault(m, f, "Malformed operand bytes for %s at 0x%04X", a->insn.def->mnemonic, pc);
 
@@ -205,7 +206,7 @@ Z8StepResult z8_step(Z8Machine *m) {
         if (!can_write(ea, v)) {
             if (ea >= Z8_MMIO_BASE && ea < Z8_MMIO_BASE + PORT_COUNT)
                 return fault(m, FAULT_OPERAND, "Value %u is not valid for port %s", v, z8_ports[ea - Z8_MMIO_BASE].name);
-            return fault(m, FAULT_MEMORY, "Cannot write to 0x%04X (%s)", (unsigned)ea, ea > 0xFFFF ? "beyond address space" : z8_region_at((uint16_t)ea)->name);
+            return fault(m, FAULT_MEMORY, "Cannot write to 0x%04X (%s)", (unsigned)ea, ea > 0xFFFF ? TR("beyond address space") : TR(z8_region_at((uint16_t)ea)->name));
         }
         a->mem_old = z8_peek(m, (uint16_t)ea);
         z8_bus_write(m, ea, v);

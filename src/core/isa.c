@@ -1,4 +1,5 @@
 #include "isa.h"
+#include "i18n/i18n.h"
 #include <ctype.h>
 #include <stddef.h>
 
@@ -52,7 +53,7 @@ int z8_form_length(Z8Form f) {
 const char *z8_form_syntax(Z8Form f) {
     static const char *s[] = {"", "r", "dst, src", "r, imm8", "r, bit", "r[, port]",
                               "r, [addr]", "[addr], r", "r, [addr+x]", "[addr+x], r", "imm8", "addr"};
-    return s[f];
+    return TR(s[f]);
 }
 
 const char *z8_form_encoding(Z8Form f) {
@@ -64,7 +65,7 @@ const char *z8_form_encoding(Z8Form f) {
 const char *z8_category_name(Z8Category c) {
     static const char *s[] = {"Data movement", "Arithmetic", "Logic", "Bit manipulation",
                               "Control flow", "Input / output", "System"};
-    return s[c];
+    return TR(s[c]);
 }
 
 void z8_flags_mask_text(uint8_t mask, char *out) {

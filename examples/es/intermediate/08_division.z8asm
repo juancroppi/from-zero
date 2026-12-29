@@ -1,0 +1,39 @@
+; @name División
+; @level Intermedio
+; @desc Divide pares de números. Primero se verifica el divisor, porque dividir por cero provocaría un fallo en la CPU.
+; @expect Muestra "100 / 7 = 14 r 2", "9 / 0 = error: division por cero" y "255 / 16 = 15 r 15".
+; @concepts DIV, restos, manejo de errores, tablas
+
+start:
+    LDI D, 0
+pair:
+    LDM A, [table+D]
+    CMP A, 0
+    JZ done
+    INC D
+    LDM B, [table+D]
+    INC D
+    PRINT A
+    PRINT slash
+    PRINT B
+    PRINT eq
+    CMP B, 0
+    JZ bad
+    DIV A, B            ; A = cociente, B = resto
+    PRINT A
+    PRINT rem
+    PRINT B
+    PRINT nl
+    JMP pair
+bad:
+    PRINT err
+    JMP pair
+done:
+    HLT
+
+table: .db 100, 7, 9, 0, 255, 16, 0
+slash: .asciz " / "
+eq:    .asciz " = "
+rem:   .asciz " r "
+nl:    .asciz "\n"
+err:   .asciz "error: division por cero\n"

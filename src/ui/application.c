@@ -19,6 +19,18 @@ static const char *TEMPLATE =
     "    PRINT A\n"
     "    HLT\n\n"
     "msg: .asciz \"The answer is \"\n";
+static const char *TEMPLATE_ES =
+    "; Nuevo programa para ZERO-8\n"
+    "; F7 ensamblar, F5 ejecutar, F11 paso\n\n"
+    "start:\n"
+    "    LDI A, 6\n"
+    "    LDI B, 7\n"
+    "    MUL A, B\n"
+    "    PRINT msg\n"
+    "    PRINT A\n"
+    "    HLT\n\n"
+    "msg: .asciz \"La respuesta es \"\n";
+#define NEW_TEMPLATE TR2(TEMPLATE, TEMPLATE_ES)
 
 static void set_title(void) { plat_set_title(fmt("%s%s - FROM ZERO", app.name, app.dirty ? " *" : "")); }
 
@@ -33,6 +45,8 @@ void app_log(int level, const char *f, ...) {
 
 void app_init(void) {
     memset(&app, 0, sizeof app);
+    z8_lang_set(Z8_LANG_ES);
+    z8_library_set_lang(Z8_LANG_ES);
     app.dbg = z8_dbg_new();
     app.speed = Z8_SPEED_COUNT - 1;
     app.show_bytes = app.show_side = app.cpu_animate = 1;
@@ -47,6 +61,7 @@ void app_init(void) {
 
 static void collect(Z8Settings *s) {
     z8_settings_default(s);
+    s->lang = z8_lang();
     s->theme = app.theme; s->crt = app.crt; s->show_side = app.show_side; s->show_bytes = app.show_bytes;
     s->cpu_animate = app.cpu_animate; s->mem_fmt = app.mem_fmt; s->lessons = app.lessons_done;
     s->left_w = (int)(app.left_w + .5f); s->right_w = (int)(app.right_w + .5f); s->bottom_h = (int)(app.bottom_h + .5f);
@@ -58,6 +73,7 @@ void app_settings_open(const char *path) {
     Z8Settings s;
     snprintf(app.settings_path, sizeof app.settings_path, "%s", path);
     z8_settings_load(&s, path);
+    app_set_lang(s.lang);
     app.theme = s.theme; theme_set(app.theme);
     app.crt = s.crt; app.show_side = s.show_side; app.show_bytes = s.show_bytes;
     app.cpu_animate = s.cpu_animate; app.mem_fmt = s.mem_fmt; app.lessons_done = s.lessons;
@@ -75,7 +91,7 @@ void app_settings_flush(void) {
     z8_settings_format(&s, now, sizeof now);
     if (!strcmp(now, app.saved_settings)) return;
     memcpy(app.saved_settings, now, sizeof now); /* one attempt per change */
-    if (!z8_settings_save(&s, app.settings_path)) app_log(LOG_WARN, "Could not save settings to %s", app.settings_path);
+    if (!z8_settings_save(&s, app.settings_path)) app_log(LOG_WARN, TR("Could not save settings to %s"), app.settings_path);
 }
 
 void app_shutdown(void) {
@@ -142,7 +158,7 @@ int app_assemble(void) {
     if (p->errors) {
         app.live = p; app.stale = 1;
         app.bottom = BOT_MSG; app.view = VIEW_CODE;
-        app_log(LOG_ERR, "Assembly failed: %d error%s. Line %d: %s", p->errors, p->errors > 1 ? "s" : "", p->diags[0].line, p->diags[0].msg);
+        app_log(LOG_ERR, TR("Assembly failed: %d error%s. Line %d: %s"), p->errors, p->errors > 1 ? TR2("s", "es") : "", p->diags[0].line, p->diags[0].msg);
         ed_goto(p->diags[0].line, p->diags[0].col);
         return 0;
     }
@@ -151,8 +167,8 @@ int app_assemble(void) {
     app_sync_breaks();
     after_reset();
     if (app.bottom == BOT_MSG && !p->warnings) app.bottom = BOT_TERM;
-    app_log(p->warnings ? LOG_WARN : LOG_OK, "Assembled %d instructions (%d bytes) at 0x%04X%s", p->insn_count,
-            p->code_bytes + p->data_bytes, p->entry, p->warnings ? " with warnings" : "");
+    app_log(p->warnings ? LOG_WARN : LOG_OK, TR("Assembled %d instructions (%d bytes) at 0x%04X%s"), p->insn_count,
+            p->code_bytes + p->data_bytes, p->entry, p->warnings ? TR(" with warnings") : "");
     return 1;
 }
 
@@ -180,9 +196,53 @@ static void open_doc(const char *name, const char *path, const char *src, const 
 
 void app_new(void) {
     if (!confirm_discard()) return;
-    open_doc("untitled", "", TEMPLATE, NULL);
+    open_doc(TR("untitled"), "", NEW_TEMPLATE, NULL);
     app.speed = Z8_SPEED_COUNT - 1;
     app_assemble();
+}
+
+void app_set_lang(int lang) {
+    lang = lang == Z8_LANG_ES ? Z8_LANG_ES : Z8_LANG_EN;
+    if (lang == z8_lang()) return;
+    const Z8Example *e = app.example;
+    const char *old = e ? e->source : NEW_TEMPLATE;
+    int pristine = DBG->prog && !app.path[0] && !app.dirty && !app.stale &&
+                   ed_version() == app.seen_version && !strcmp(ed_text(), old);
+    z8_lang_set(lang);
+    z8_library_set_lang(lang);
+    ui.animating = 1;
+    if (!app.name[0]) return;
+    if (!app.path[0] && (e || pristine)) {
+        snprintf(app.name, sizeof app.name, "%s", e ? e->name : TR("untitled"));
+        set_title();
+    }
+    /* Replace an untouched built-in program, unless a run is under way. */
+    Z8ExecState st = DBG->ex.state;
+    if (pristine && (st == EX_READY || st == EX_HALTED || st == EX_FAULT || st == EX_STOPPED)) {
+        int keep[ED_MAX_BREAKS], n = ed_nbreaks, line = ed_cursor_line(), col = ed_cursor_col();
+        memcpy(keep, ed_breaks, sizeof keep);
+        ed_set_text(e ? e->source : NEW_TEMPLATE);
+        app.seen_version = ed_version();
+        memcpy(ed_breaks, keep, sizeof keep);
+        ed_nbreaks = n;
+        ed_goto(line, col);
+        Z8Program *p = z8_assemble(ed_text());
+        z8_program_free(app.live); app.live = NULL; app.live_pending = 0;
+        z8_dbg_load(DBG, p);
+        app_sync_breaks();
+        after_reset();
+    } else if (app_view_prog() && app_view_prog()->ndiags) {
+        /* Diagnostics are worded when assembled. */
+        Z8Program *p = z8_assemble(ed_text());
+        if (app.stale) { z8_program_free(app.live); app.live = p; }
+        else {
+            Z8Program *q = DBG->prog;
+            if (!p->errors && p->ndiags == q->ndiags) memcpy(q->diags, p->diags, (size_t)p->ndiags * sizeof *p->diags);
+            z8_program_free(p);
+        }
+    }
+    if (app.has_check && e && DBG->prog) z8_challenge_check(e, DBG->prog, &app.check);
+    app_log(LOG_INFO, TR("Language: English"));
 }
 
 void app_load_example(int i) {
@@ -195,22 +255,22 @@ void app_load_example(int i) {
 
 static void load_path(const char *path) {
     char err[160];
-    if (strlen(path) >= sizeof app.path) { plat_error("The file path is too long."); return; }
+    if (strlen(path) >= sizeof app.path) { plat_error(TR("The file path is too long.")); return; }
     if (z8_has_ext(path, ".z8bin") || z8_has_ext(path, ".bin")) {
         int n; char *b = z8_read_file(path, &n);
-        if (!b) { plat_error("Could not read the file."); return; }
+        if (!b) { plat_error(TR("Could not read the file.")); return; }
         Z8Program *p = z8_bin_unpack((uint8_t *)b, n, err, sizeof err);
         free(b);
         if (!p) { plat_error(err); return; }
         char *src = z8_disasm_program(p);
         z8_program_free(p);
-        if (!src) { plat_error("Out of memory."); return; }
+        if (!src) { plat_error(TR("Out of memory.")); return; }
         const char *base = strrchr(path, '\\'), *fwd = strrchr(path, '/');
         if (fwd && (!base || fwd > base)) base = fwd;
         open_doc(base ? base + 1 : path, "", src, NULL);
         free(src);
         app_assemble();
-        app_log(LOG_INFO, "Loaded machine code and disassembled it");
+        app_log(LOG_INFO, TR("Loaded machine code and disassembled it"));
         return;
     }
     Z8Project pr;
@@ -245,32 +305,32 @@ int app_save(int save_as) {
     pr.source = (char *)ed_text(); pr.speed = app.speed;
     pr.nbreaks = imin(ed_nbreaks, Z8_MAX_SAVED_BREAKS);
     memcpy(pr.breaks, ed_breaks, (size_t)pr.nbreaks * sizeof(int));
-    if (!z8_project_save(p, &pr)) { plat_error("Could not save the file."); app_log(LOG_ERR, "Save failed: %s", p); return 0; }
+    if (!z8_project_save(p, &pr)) { plat_error(TR("Could not save the file.")); app_log(LOG_ERR, TR("Save failed: %s"), p); return 0; }
     snprintf(app.path, sizeof app.path, "%s", p);
     snprintf(app.name, sizeof app.name, "%s", name);
     app.dirty = 0; set_title();
     app_refresh_files();
-    app_log(LOG_OK, "Saved %s", p);
+    app_log(LOG_OK, TR("Saved %s"), p);
     return 1;
 }
 
 void app_export(void) {
     if ((app.stale || !DBG->prog) && !app_assemble()) return;
     Z8Program *p = DBG->prog;
-    if (p->high < p->low) { app_log(LOG_WARN, "Nothing to export"); return; }
+    if (p->high < p->low) { app_log(LOG_WARN, TR("Nothing to export")); return; }
     char path[1024];
-    if (!plat_file_dialog(DLG_EXPORT, "program", path, sizeof path)) return;
+    if (!plat_file_dialog(DLG_EXPORT, TR("program"), path, sizeof path)) return;
     if (!z8_has_ext(path, ".bin") && !z8_has_ext(path, ".lst") && !z8_has_ext(path, ".z8bin")) {
-        plat_error("Export files must end in .z8bin, .bin or .lst.");
+        plat_error(TR("Export files must end in .z8bin, .bin or .lst."));
         return;
     }
     int ok;
     if (z8_has_ext(path, ".bin")) ok = z8_write_file(path, p->image + p->low, p->high - p->low + 1);
     else if (z8_has_ext(path, ".lst")) {
         size_t cap = (size_t)ed_line_count() * 330 + strlen(ed_text()) + 512, k = 0; char *o = malloc(cap);
-        if (!o) { plat_error("Out of memory."); return; }
+        if (!o) { plat_error(TR("Out of memory.")); return; }
         const char *src = ed_text(); int line = 1;
-        k += (size_t)snprintf(o, cap, "; %s  entry 0x%04X\n", app.name, p->entry);
+        k += (size_t)snprintf(o, cap, TR("; %s  entry 0x%04X\n"), app.name, p->entry);
         while (*src && k + 400 < cap) {
             const char *e = strchr(src, '\n'); int n = e ? (int)(e - src) : (int)strlen(src);
             const Z8Listing *l = z8_listing_for_line(p, line);
@@ -285,8 +345,8 @@ void app_export(void) {
         int n; uint8_t *b = z8_bin_pack(p, &n);
         ok = b && z8_write_file(path, b, n); free(b);
     }
-    if (ok) app_log(LOG_OK, "Exported machine code to %s", path);
-    else { plat_error("Could not write the export file."); app_log(LOG_ERR, "Export failed"); }
+    if (ok) app_log(LOG_OK, TR("Exported machine code to %s"), path);
+    else { plat_error(TR("Could not write the export file.")); app_log(LOG_ERR, TR("Export failed")); }
 }
 
 static int ensure_ready(void) {
@@ -315,17 +375,17 @@ static void on_halt_state(void) {
     case STOP_FAULT: {
         int line = z8_line_for_addr(DBG->prog, CPU->fault_addr);
         if (app.example && app.example->goal[0] && !app.stale) { z8_challenge_check(app.example, DBG->prog, &app.check); app.has_check = 1; }
-        app_log(LOG_ERR, "%s at 0x%04X (line %d): %s", z8_fault_name(CPU->fault), CPU->fault_addr, line, CPU->fault_msg);
+        app_log(LOG_ERR, TR("%s at 0x%04X (line %d): %s"), z8_fault_name(CPU->fault), CPU->fault_addr, line, CPU->fault_msg);
         break;
     }
     case STOP_HALT:
         if (app.example && app.example->goal[0]) app_check_challenge();
-        else app_log(LOG_INFO, "Halted after %llu instructions, %llu cycles%s",
+        else app_log(LOG_INFO, TR("Halted after %llu instructions, %llu cycles%s"),
                        (unsigned long long)CPU->instructions, (unsigned long long)CPU->cycles,
-                       app.example && !strcmp(app.example->id, "benchmark") ? ". See INFO (Ctrl+6) for the breakdown." : "");
+                       app.example && !strcmp(app.example->id, "benchmark") ? TR(". See INFO (Ctrl+6) for the breakdown.") : "");
         break;
     case STOP_BREAKPOINT: case STOP_BRK:
-        app_log(LOG_INFO, "%s at 0x%04X", z8_stop_reason_name(e->reason), CPU->regs.pc); break;
+        app_log(LOG_INFO, TR("%s at 0x%04X"), z8_stop_reason_name(e->reason), CPU->regs.pc); break;
     default: break;
     }
     int line = z8_line_for_addr(DBG->prog, CPU->regs.pc);
@@ -344,17 +404,17 @@ void app_run_toggle(void) {
 void app_stop(void) {
     if (DBG->ex.state == EX_IDLE || DBG->ex.state == EX_STOPPED) return;
     z8_exec_stop(&DBG->ex);
-    app_log(LOG_INFO, "Stopped at 0x%04X. Run or Reset starts over.", CPU->regs.pc);
+    app_log(LOG_INFO, TR("Stopped at 0x%04X. Run or Reset starts over."), CPU->regs.pc);
 }
 void app_reset(void) {
     if ((app.stale || !DBG->prog) ) { app_assemble(); return; }
     z8_dbg_reset(DBG);
     after_reset();
-    app_log(LOG_INFO, "Machine reset");
+    app_log(LOG_INFO, TR("Machine reset"));
 }
 void app_step(int kind) {
     if (DBG->ex.state == EX_HALTED || DBG->ex.state == EX_FAULT || DBG->ex.state == EX_STOPPED) {
-        if (!app.stale) { app_log(LOG_WARN, "Execution has ended. Press Reset (Ctrl+R) to start again."); return; }
+        if (!app.stale) { app_log(LOG_WARN, TR("Execution has ended. Press Reset (Ctrl+R) to start again.")); return; }
     }
     if (!ensure_ready()) return;
     z8_exec_pause(&DBG->ex);
@@ -362,15 +422,15 @@ void app_step(int kind) {
     app.last_step_time = ui.now; app.cpu_phase = -1;
     if (kind == 1) z8_exec_step_over(&DBG->ex);
     else if (kind == 2) {
-        if (CPU->call_depth == 0) app_log(LOG_INFO, "Not inside a subroutine; stepping one instruction");
+        if (CPU->call_depth == 0) app_log(LOG_INFO, TR("Not inside a subroutine; stepping one instruction"));
         z8_exec_step_out(&DBG->ex);
     } else z8_exec_step(&DBG->ex);
-    if (CPU->waiting_input) { ui.focus = FOCUS_TERM; app.bottom = BOT_TERM; app_log(LOG_INFO, "INPUT is waiting for a key. Type in the terminal."); }
+    if (CPU->waiting_input) { ui.focus = FOCUS_TERM; app.bottom = BOT_TERM; app_log(LOG_INFO, TR("INPUT is waiting for a key. Type in the terminal.")); }
     on_halt_state();
 }
 
 void app_send_key(int k) {
-    if (!z8_kbd_push(&CPU->io.kbd, (uint8_t)k)) { app_log(LOG_WARN, "Keyboard buffer is full"); return; }
+    if (!z8_kbd_push(&CPU->io.kbd, (uint8_t)k)) { app_log(LOG_WARN, TR("Keyboard buffer is full")); return; }
     if (CPU->waiting_input && DBG->ex.state == EX_PAUSED) app_step(0);
 }
 

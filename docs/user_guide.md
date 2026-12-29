@@ -12,6 +12,10 @@ Extract the ZIP anywhere and run `FromZero.exe`. The welcome screen offers five 
 
 Click the logo in the top-left corner to return to this screen.
 
+## Language
+
+The application starts in Spanish. Switch between Español and English with the buttons at the top right of the welcome screen or with **Idioma / Language** in the FILE menu. The choice is remembered. Instructions, registers, port names and labels in example code stay the same in both languages. This guide uses the English names.
+
 ## The workspace
 
 - The **toolbar** builds and controls execution. `-` and `+` change the speed.

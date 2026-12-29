@@ -9,7 +9,7 @@ static int nrows;
 void panel_disasm(Rect r) {
     Z8Machine *m = CPU; Z8Program *p = DBG->prog;
     r_fill(r, th.inset);
-    if (!p || p->high < p->low) { r_text_c(FONT_UI, r, "Assemble a program to see its machine code.", th.faint); return; }
+    if (!p || p->high < p->low) { r_text_c(FONT_UI, r, TR("Assemble a program to see its machine code."), th.faint); return; }
     nrows = 0; int pcrow = -1;
     for (int a = p->low; a <= p->high;) {
         if (!p->map[a]) { a++; continue; }
@@ -57,7 +57,7 @@ void panel_disasm(Rect r) {
         if (l) r_textf(FONT_CODE, x + 44 * cw, ty, th.acc2, "; %s", l);
         else if (data && m->mem.data[a] >= 32 && m->mem.data[a] < 127) r_textf(FONT_CODE, x + 44 * cw, ty, th.faint, "; '%c'", m->mem.data[a]);
         if (!data) {
-            ui_tip(row, "Click to toggle a breakpoint");
+            ui_tip(row, TR("Click to toggle a breakpoint"));
             if (ui_clicked(row)) app_toggle_addr_break(a);
         }
     }
@@ -73,10 +73,10 @@ void panel_hardware(Rect r) {
     int sz = wide ? imin(r.w / 2 - S(40), r.h - S(150)) : imin(r.w - S(60), r.h / 2 - S(60));
     sz = imax(sz, 64);
     int x = r.x + S(24), y = r.y + S(18);
-    ui_label(x, y, fmt("DISPLAY  0xF000  %d px", z8_fb_count(io->fb)));
+    ui_label(x, y, fmt(TR("DISPLAY  0xF000  %d px"), z8_fb_count(io->fb)));
     draw_display(rect(x, y + S(28), sz, sz));
     int ly = y + S(28) + sz + S(18);
-    ui_label(x, ly, fmt("LEDS  port 2  0x%02X", io->led));
+    ui_label(x, ly, fmt(TR("LEDS  port 2  0x%02X"), io->led));
     draw_leds(rect(x, ly + S(18), sz, S(30)));
 
     Rect t = wide ? rect(x + sz + S(36), y, r.x + r.w - (x + sz + S(36)) - S(20), r.h - S(36))
@@ -86,7 +86,7 @@ void panel_hardware(Rect r) {
     int lh = r_lh(FONT_UI) + S(8);
     ui_scroll(t, off, (PORT_COUNT + 8) * lh);
     y = t.y - *off;
-    ui_section(rect(t.x, y, t.w - S(14), 0), "I/O PORTS"); y += S(24);
+    ui_section(rect(t.x, y, t.w - S(14), 0), TR("I/O PORTS")); y += S(24);
     for (int i = 0; i < PORT_COUNT; i++, y += lh) {
         Rect row = rect(t.x, y - S(4), t.w - S(14), lh);
         uint8_t v = z8_io_peek(io, i);
@@ -95,16 +95,16 @@ void panel_hardware(Rect r) {
         r_textf(FONT_UI, t.x + S(6), y, th.faint, "%2d", i);
         r_text(FONT_BOLD, t.x + S(34), y, z8_ports[i].name, th.acc3);
         r_textf(FONT_BOLD, t.x + S(92), y, v ? th.acc : th.dim, "%02X", v);
-        r_text_fit(FONT_SMALL, t.x + S(124), y + S(2), row.w - S(128), z8_ports[i].on_write, th.dim);
-        ui_tip(row, "Port %d (MMIO 0x%04X)\nIN:  %s\nOUT: %s", i, Z8_MMIO_BASE + i, z8_ports[i].on_read, z8_ports[i].on_write);
+        r_text_fit(FONT_SMALL, t.x + S(124), y + S(2), row.w - S(128), TR(z8_ports[i].on_write), th.dim);
+        ui_tip(row, TR("Port %d (MMIO 0x%04X)\nIN:  %s\nOUT: %s"), i, Z8_MMIO_BASE + i, TR(z8_ports[i].on_read), TR(z8_ports[i].on_write));
     }
     y += S(12);
-    ui_section(rect(t.x, y, t.w - S(14), 0), "DEVICES"); y += S(24);
-    r_textf(FONT_UI, t.x, y, th.text, "Keyboard buffer  %d/%d", io->kbd.count, Z8_KEYBUF); y += lh;
-    r_textf(FONT_UI, t.x, y, th.text, "Timer            %s", io->timer ? fmt("%d cycles, %d left", io->timer * Z8_TIMER_UNIT, io->timer_left) : "off"); y += lh;
-    r_textf(FONT_UI, t.x, y, th.text, "IRQ vector       0x%04X%s", io->vector, io->irq_pending ? " (pending)" : ""); y += lh;
-    r_textf(FONT_UI, t.x, y, th.text, "I/O operations   %u", io->io_ops); y += lh;
-    r_textf(FONT_UI, t.x, y, th.text, "Chars written    %llu", (unsigned long long)io->term_total);
+    ui_section(rect(t.x, y, t.w - S(14), 0), TR("DEVICES")); y += S(24);
+    r_textf(FONT_UI, t.x, y, th.text, TR("Keyboard buffer  %d/%d"), io->kbd.count, Z8_KEYBUF); y += lh;
+    r_textf(FONT_UI, t.x, y, th.text, TR("Timer            %s"), io->timer ? fmt(TR("%d cycles, %d left"), io->timer * Z8_TIMER_UNIT, io->timer_left) : TR("timer|off")); y += lh;
+    r_textf(FONT_UI, t.x, y, th.text, TR("IRQ vector       0x%04X%s"), io->vector, io->irq_pending ? TR(" (pending)") : ""); y += lh;
+    r_textf(FONT_UI, t.x, y, th.text, TR("I/O operations   %u"), io->io_ops); y += lh;
+    r_textf(FONT_UI, t.x, y, th.text, TR("Chars written    %llu"), (unsigned long long)io->term_total);
     r_unclip();
 }
 
@@ -127,13 +127,13 @@ void panel_info(Rect r) {
     const Z8Example *e = app.example;
     if (e) {
         r_textf(FONT_SMALL, x, y, th.acc2, "%s", e->level); y += S(26);
-        para(x, &y, w, "ABOUT", e->desc);
-        para(x, &y, w, "EXPECTED BEHAVIOR", e->expect);
-        para(x, &y, w, "CONCEPTS", e->concepts);
-    } else para(x, &y, w, "FILE", app.path[0] ? app.path : "Not saved yet.");
+        para(x, &y, w, TR("ABOUT"), e->desc);
+        para(x, &y, w, TR("EXPECTED BEHAVIOR"), e->expect);
+        para(x, &y, w, TR("CONCEPTS"), e->concepts);
+    } else para(x, &y, w, TR("FILE"), app.path[0] ? app.path : TR("Not saved yet."));
 
-    ui_section(rect(x, y, w, 0), "MEASURED EXECUTION"); y += S(26);
-    const char *k[] = {"INSTRUCTIONS", "CYCLES", "CYCLES / INSTR"};
+    ui_section(rect(x, y, w, 0), TR("MEASURED EXECUTION")); y += S(26);
+    const char *k[] = {TR("INSTRUCTIONS"), TR("CYCLES"), TR("CYCLES / INSTR")};
     char v[3][32];
     snprintf(v[0], 32, "%llu", (unsigned long long)m->instructions);
     snprintf(v[1], 32, "%llu", (unsigned long long)m->cycles);
@@ -161,18 +161,18 @@ void panel_info(Rect r) {
     }
     y += S(16);
     if (p) {
-        ui_section(rect(x, y, w, 0), "IMAGE"); y += S(24);
-        r_textf(FONT_UI, x, y, th.text, "Entry 0x%04X   Range 0x%04X-0x%04X", p->entry, p->low & 0xFFFF, imax(0, p->high)); y += lh;
-        r_textf(FONT_UI, x, y, th.text, "%d instructions, %d code bytes, %d data bytes", p->insn_count, p->code_bytes, p->data_bytes); y += lh + S(16);
+        ui_section(rect(x, y, w, 0), TR("IMAGE")); y += S(24);
+        r_textf(FONT_UI, x, y, th.text, TR("Entry 0x%04X   Range 0x%04X-0x%04X"), p->entry, p->low & 0xFFFF, imax(0, p->high)); y += lh;
+        r_textf(FONT_UI, x, y, th.text, TR("%d instructions, %d code bytes, %d data bytes"), p->insn_count, p->code_bytes, p->data_bytes); y += lh + S(16);
         if (p->nsyms) {
-            ui_section(rect(x, y, w, 0), "SYMBOLS"); y += S(24);
+            ui_section(rect(x, y, w, 0), TR("SYMBOLS")); y += S(24);
             for (int i = 0; i < p->nsyms; i++, y += lh) {
                 Z8Symbol *s = &p->syms[i];
                 Rect row = rect(x, y - S(2), w, lh);
                 if (ui_hover(row)) { r_fill(row, th.panel2); ui.cursor = CUR_HAND; }
                 r_textf(FONT_UI, x, y, th.dim, "%04lX", s->value & 0xFFFF);
                 r_text(FONT_UI, x + S(60), y, s->name, s->is_const ? th.acc3 : th.acc2);
-                r_text_r(FONT_SMALL, x + w, y, fmt("%s  line %d", s->is_const ? "const" : "label", s->line), th.faint);
+                r_text_r(FONT_SMALL, x + w, y, fmt(TR("%s  line %d"), s->is_const ? "const" : TR("label"), s->line), th.faint);
                 if (ui_clicked(row)) { if (s->is_const) { app.view = VIEW_CODE; ed_goto(s->line, 1); } else app_mem_goto((int)s->value); }
             }
         }

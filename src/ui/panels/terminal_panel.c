@@ -65,7 +65,7 @@ static void terminal(Rect r) {
         if (CPU->waiting_input) r_fill(c, th.acc3); else r_frame(c, mix(th.acc, 0, .5f));
     }
     if (!io->term_len && !CPU->waiting_input && !z8_exec_active(&DBG->ex))
-        r_text(FONT_UI, x + S(16), y0, "Terminal output appears here. Press F5 to run.", th.faint);
+        r_text(FONT_UI, x + S(16), y0, TR("Terminal output appears here. Press F5 to run."), th.faint);
     if (app.crt) { r_scanlines(v, 90); r_vignette(r); }
     r_unclip();
 }
@@ -73,7 +73,7 @@ static void terminal(Rect r) {
 static void trace(Rect r) {
     Z8Trace *t = &DBG->trace;
     int lh = r_lh(FONT_UI) + S(4), cw = r_cw(FONT_UI);
-    if (!t->count) { r_text(FONT_UI, r.x + S(12), r.y + S(10), "No instructions executed yet.", th.faint); return; }
+    if (!t->count) { r_text(FONT_UI, r.x + S(12), r.y + S(10), TR("No instructions executed yet."), th.faint); return; }
     int *off = &app.scroll[1];
     tail_scroll(r, off, t->count * lh + S(8), 1);
     r_clip(r);
@@ -85,7 +85,7 @@ static void trace(Rect r) {
         Rect row = rect(r.x, y - S(2), r.w - S(10), lh);
         if (ui_hover(row)) r_fill(row, th.panel2);
         char ins[96], eff[128];
-        if (a->uses & USE_IRQ) snprintf(ins, sizeof ins, "<interrupt>");
+        if (a->uses & USE_IRQ) snprintf(ins, sizeof ins, "%s", TR("<interrupt>"));
         else z8_format_insn(&a->insn, DBG->prog, ins, sizeof ins);
         z8_describe_effects(a, eff, sizeof eff);
         r_textf(FONT_UI, x, y, th.faint, "%7llu", (unsigned long long)e->seq);
@@ -110,15 +110,15 @@ static void messages(Rect r) {
     r_clip(r);
     int y = r.y + S(8) - *off;
     if (fault) {
-        r_textf(FONT_UI, x, y, th.err, "RUNTIME  %s: %s", z8_fault_name(CPU->fault), CPU->fault_msg);
+        r_textf(FONT_UI, x, y, th.err, TR("RUNTIME  %s: %s"), z8_fault_name(CPU->fault), CPU->fault_msg);
         y += lh;
     }
-    if (!n && !fault) r_text(FONT_UI, x, y, p ? "No errors or warnings." : "Assembling...", th.dim);
+    if (!n && !fault) r_text(FONT_UI, x, y, p ? TR("No errors or warnings.") : TR("Assembling..."), th.dim);
     for (int i = 0; i < n; i++, y += lh) {
         const Z8Diag *d = &p->diags[i];
         Rect row = rect(r.x, y - S(3), r.w - S(10), lh);
         if (ui_hover(row)) { r_fill(row, th.panel2); ui.cursor = CUR_HAND; }
-        r_text(FONT_BOLD, x, y, d->warning ? "WARN " : "ERROR", d->warning ? th.acc2 : th.err);
+        r_text(FONT_BOLD, x, y, d->warning ? TR("WARN ") : "ERROR", d->warning ? th.acc2 : th.err);
         r_textf(FONT_UI, x + S(56), y, th.dim, "%4d:%-3d", d->line, d->col);
         r_text(FONT_UI, x + S(136), y, d->msg, th.text);
         if (ui_clicked(row)) { app.view = VIEW_CODE; ed_goto(d->line, d->col); ui.focus = FOCUS_EDITOR; }
@@ -145,23 +145,28 @@ void panel_bottom(Rect r) {
         Rect d = rect(r.x + r.w - dw, r.y, dw, r.h);
         r_fill(d, th.panel); r_vline(d.x, d.y, d.h, th.line);
         draw_display(inset(d, S(14)));
-        ui_tip(d, "32x32 display, framebuffer at 0xF000. %d pixels lit. Click to send keys to the machine.", z8_fb_count(CPU->io.fb));
+        ui_tip(d, TR("32x32 display, framebuffer at 0xF000. %d pixels lit. Click to send keys to the machine."), z8_fb_count(CPU->io.fb));
         r.w -= dw;
     }
     r_fill(rect(r.x, r.y, r.w, bar), th.panel);
     r_hline(r.x, r.y, r.w, th.line); r_hline(r.x, r.y + bar - 1, r.w, th.line);
     const Z8Program *p = app_view_prog();
     int issues = (p ? p->ndiags : 0) + (CPU->fault != 0);
-    char msg[32]; snprintf(msg, sizeof msg, issues ? "MESSAGES (%d)" : "MESSAGES", issues);
-    const char *tabs[] = {"TERMINAL", "TRACE", msg, "LOG"};
-    int x = r.x + S(6);
+    char msg[32]; snprintf(msg, sizeof msg, issues ? TR("MESSAGES (%d)") : TR("MESSAGES"), issues);
+    const char *tabs[] = {"TERMINAL", TR("TRACE"), msg, TR("LOG")};
+    int x = r.x + S(6), pad = S(22);
+    if (z8_lang() == Z8_LANG_ES) {
+        int total = 0;
+        for (int i = 0; i < 4; i++) total += r_text_w(FONT_UI, tabs[i]);
+        pad = iclamp((r.w - total - S(12)) / 4, S(6), S(22));
+    }
     for (int i = 0; i < 4; i++) {
-        int w = r_text_w(FONT_UI, tabs[i]) + S(22);
+        int w = r_text_w(FONT_UI, tabs[i]) + pad;
         if (ui_tab(rect(x, r.y + 1, w, bar - 1), tabs[i], app.bottom == i)) app.bottom = i;
         if (i == BOT_MSG && issues) r_circle(x + w - S(6), r.y + S(9), S(3), (p && !p->errors && !CPU->fault) ? th.acc2 : th.err);
         x += w;
     }
-    const char *hint = CPU->waiting_input ? "WAITING FOR INPUT - type here" : ui.focus == FOCUS_TERM ? "keyboard -> ZERO-8" : "";
+    const char *hint = CPU->waiting_input ? TR("WAITING FOR INPUT - type here") : ui.focus == FOCUS_TERM ? TR("keyboard -> ZERO-8") : "";
     if (app.bottom == BOT_TERM && x + r_text_w(FONT_SMALL, hint) + S(20) < r.x + r.w)
         r_text_r(FONT_SMALL, r.x + r.w - S(12), r.y + (bar - r_lh(FONT_SMALL)) / 2, hint, CPU->waiting_input ? th.acc3 : th.dim);
     Rect body = rect(r.x, r.y + bar, r.w, r.h - bar);

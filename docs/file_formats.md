@@ -51,8 +51,9 @@ mem_fmt=0
 left_w=230
 right_w=290
 bottom_h=230
+lang=0
 lessons=0
 solved=c1_double,c2_countdown
 ```
 
-`theme` is 0-2, `mem_fmt` is 0-3, panel sizes are in unscaled pixels, `lessons` is a bit mask and `solved` lists challenge ids. Unknown keys are ignored and out-of-range values keep their defaults. A missing, oversized (over 16 KB), binary or unrecognised file yields the defaults. Files are written to a `.fztmp` sibling and then moved into place.
+`theme` is 0-2, `mem_fmt` is 0-3, `lang` is 0 for Spanish (default) or 1 for English, panel sizes are in unscaled pixels, `lessons` is a bit mask and `solved` lists challenge ids. Unknown keys are ignored and out-of-range values keep their defaults. A missing, oversized (over 16 KB), binary or unrecognised file yields the defaults. Files are written to a `.fztmp` sibling and then moved into place.

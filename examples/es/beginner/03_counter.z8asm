@@ -1,0 +1,17 @@
+; @name Contador
+; @level Principiante
+; @desc Cuenta del 1 al 10. LOOP decrementa el registro C y vuelve a saltar hasta que C llega a cero.
+; @expect La terminal muestra "1 2 3 4 5 6 7 8 9 10".
+; @concepts Bucles, INC, LOOP
+; @speed 3
+
+start:
+    LDI A, 0
+    LDI B, ' '
+    LDI C, 10           ; C es el contador del bucle
+again:
+    INC A
+    PRINT A
+    OUT B               ; imprime un espacio
+    LOOP again          ; C = C - 1, repite mientras C != 0
+    HLT

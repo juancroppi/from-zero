@@ -6,6 +6,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "renderer.h"
+#include "i18n/i18n.h"
 
 static const Theme themes[THEME_COUNT] = {
     {"Phosphor", 0x07090A, 0x0E1213, 0x141A1B, 0x090C0C, 0x1F2A2A, 0x31403F, 0xC9D3D0, 0x7C8C88, 0x4A5855,
@@ -43,7 +44,7 @@ static void build_font(Font *f, int size, int weight) {
     bi.bmiHeader.biWidth = W; bi.bmiHeader.biHeight = -H; bi.bmiHeader.biPlanes = 1; bi.bmiHeader.biBitCount = 32;
     uint32_t *bits;
     HBITMAP b = CreateDIBSection(d, &bi, DIB_RGB_COLORS, (void **)&bits, NULL, 0);
-    if (!b) { MessageBoxA(NULL, "Could not create fonts.", "FROM ZERO", MB_ICONERROR); ExitProcess(1); }
+    if (!b) { MessageBoxW(NULL, TR2(L"Could not create fonts.", L"No se pudieron crear las fuentes."), L"FROM ZERO", MB_ICONERROR); ExitProcess(1); }
     SelectObject(d, b);
     memset(bits, 0, (size_t)W * H * 4);
     SetBkMode(d, TRANSPARENT); SetTextColor(d, RGB(255, 255, 255));
@@ -78,7 +79,7 @@ void r_resize(int w, int h) {
     bi.bmiHeader.biWidth = w; bi.bmiHeader.biHeight = -h; bi.bmiHeader.biPlanes = 1; bi.bmiHeader.biBitCount = 32;
     void *bits = NULL;
     HBITMAP nb = CreateDIBSection(dc, &bi, DIB_RGB_COLORS, &bits, NULL, 0);
-    if (!nb) { if (bmp) return; MessageBoxA(NULL, "Could not allocate the drawing surface.", "FROM ZERO", MB_ICONERROR); ExitProcess(1); }
+    if (!nb) { if (bmp) return; MessageBoxW(NULL, TR2(L"Could not allocate the drawing surface.", L"No se pudo reservar la superficie de dibujo."), L"FROM ZERO", MB_ICONERROR); ExitProcess(1); }
     px = bits;
     SelectObject(dc, nb);
     if (bmp) DeleteObject(bmp);
@@ -292,8 +293,11 @@ void r_text_fit(int f, int x, int y, int maxw, const char *s, Color c) {
 int r_wrap(int f, int x, int y, int w, const char *s, Color c, int draw) {
     int cols = imax(8, w / fonts[f].cw), lh = fonts[f].lh + S(4), h = 0;
     while (*s) {
-        int n = 0, brk = -1;
-        while (s[n] && s[n] != '\n' && n < cols) { if (s[n] == ' ') brk = n; n++; }
+        int n = 0, brk = -1, len = (int)strlen(s);
+        for (int k = 0, a; s[n] && s[n] != '\n' && k < cols; k++, n += a) {
+            if (s[n] == ' ') brk = n;
+            utf8_next(s + n, len - n, &a);
+        }
         int adv = n;
         if (s[n] == '\n') adv = n + 1;
         else if (s[n] && s[n] != ' ' && brk > 0) { n = brk; adv = n + 1; }

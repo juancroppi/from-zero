@@ -1,0 +1,22 @@
+; @name Fibonacci
+; @level Intermedio
+; @desc Genera números de Fibonacci hasta que el siguiente ya no entra en 8 bits. La bandera de acarreo detecta ese momento.
+; @expect La terminal muestra "0 1 1 2 3 5 8 13 21 34 55 89 144 233".
+; @concepts Bandera de acarreo, detección de desbordamiento, rotación de registros
+
+start:
+    LDI A, 0
+    LDI B, 1
+    LDI D, ' '
+next:
+    PRINT A
+    OUT D
+    MOV C, A
+    ADD C, B            ; C = A + B
+    JC last             ; acarreo: demasiado grande para 8 bits
+    MOV A, B
+    MOV B, C
+    JMP next
+last:
+    PRINT B
+    HLT

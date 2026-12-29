@@ -10,6 +10,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "win32_platform.h"
+#include "i18n/i18n.h"
 
 HWND fz_hwnd;
 
@@ -75,17 +76,24 @@ int plat_file_dialog(DlgKind kind, const char *initial, char *out, int cap) {
     o.Flags = OFN_NOCHANGEDIR | OFN_PATHMUSTEXIST | OFN_EXPLORER;
     BOOL ok;
     if (kind == DLG_OPEN) {
-        o.lpstrFilter = L"All supported\0*.fzproj;*.z8asm;*.asm;*.z8bin;*.bin\0Projects (*.fzproj)\0*.fzproj\0"
-                        L"Assembly (*.z8asm;*.asm)\0*.z8asm;*.asm\0Machine code (*.z8bin;*.bin)\0*.z8bin;*.bin\0";
+        o.lpstrFilter = TR2(L"All supported\0*.fzproj;*.z8asm;*.asm;*.z8bin;*.bin\0Projects (*.fzproj)\0*.fzproj\0"
+                        L"Assembly (*.z8asm;*.asm)\0*.z8asm;*.asm\0Machine code (*.z8bin;*.bin)\0*.z8bin;*.bin\0",
+                        L"Todos los compatibles\0*.fzproj;*.z8asm;*.asm;*.z8bin;*.bin\0Proyectos (*.fzproj)\0*.fzproj\0"
+                        L"Ensamblador (*.z8asm;*.asm)\0*.z8asm;*.asm\0Código máquina (*.z8bin;*.bin)\0*.z8bin;*.bin\0");
+        o.lpstrTitle = TR2(NULL, L"Abrir");
         o.Flags |= OFN_FILEMUSTEXIST;
         ok = GetOpenFileNameW(&o);
     } else {
         o.Flags |= OFN_OVERWRITEPROMPT;
         if (kind == DLG_SAVE) {
-            o.lpstrFilter = L"FROM ZERO project (*.fzproj)\0*.fzproj\0Assembly source (*.z8asm)\0*.z8asm\0";
+            o.lpstrFilter = TR2(L"FROM ZERO project (*.fzproj)\0*.fzproj\0Assembly source (*.z8asm)\0*.z8asm\0",
+                                L"Proyecto de FROM ZERO (*.fzproj)\0*.fzproj\0Código fuente ensamblador (*.z8asm)\0*.z8asm\0");
+            o.lpstrTitle = TR2(NULL, L"Guardar como");
             o.lpstrDefExt = L"fzproj";
         } else {
-            o.lpstrFilter = L"ZERO-8 binary (*.z8bin)\0*.z8bin\0Raw binary (*.bin)\0*.bin\0Listing (*.lst)\0*.lst\0";
+            o.lpstrFilter = TR2(L"ZERO-8 binary (*.z8bin)\0*.z8bin\0Raw binary (*.bin)\0*.bin\0Listing (*.lst)\0*.lst\0",
+                                L"Binario ZERO-8 (*.z8bin)\0*.z8bin\0Binario crudo (*.bin)\0*.bin\0Listado (*.lst)\0*.lst\0");
+            o.lpstrTitle = TR2(NULL, L"Exportar código máquina");
             o.lpstrDefExt = L"z8bin";
         }
         ok = GetSaveFileNameW(&o);
@@ -93,25 +101,49 @@ int plat_file_dialog(DlgKind kind, const char *initial, char *out, int cap) {
     if (!ok) {
         DWORD err = CommDlgExtendedError();
         if (err) {
-            char m[96]; snprintf(m, sizeof m, "The file dialog failed (error 0x%04lX).", (unsigned long)err);
+            char m[96]; snprintf(m, sizeof m, TR("The file dialog failed (error 0x%04lX)."), (unsigned long)err);
             plat_error(m);
         }
         return 0;
     }
     to_u(file, out, cap);
-    if (!out[0]) { plat_error("The file path is too long."); return 0; }
+    if (!out[0]) { plat_error(TR("The file path is too long.")); return 0; }
     return 1;
+}
+
+/* Message box buttons follow the Windows language, so relabel them to match the app. */
+static HHOOK box_hook;
+static LRESULT CALLBACK box_proc(int code, WPARAM wp, LPARAM lp) {
+    if (code == HCBT_ACTIVATE) {
+        HWND b = (HWND)wp;
+        if (GetDlgItem(b, IDYES)) {
+            SetDlgItemTextW(b, IDYES, TR2(L"&Yes", L"&Sí"));
+            SetDlgItemTextW(b, IDNO, L"&No");
+            SetDlgItemTextW(b, IDCANCEL, TR2(L"Cancel", L"Cancelar"));
+        } else {
+            SetDlgItemTextW(b, IDOK, TR2(L"OK", L"Aceptar"));
+            SetDlgItemTextW(b, IDCANCEL, TR2(L"OK", L"Aceptar")); /* MB_OK boxes may use this id */
+        }
+    }
+    return CallNextHookEx(box_hook, code, wp, lp);
+}
+static int message_box(const wchar_t *w, UINT flags) {
+    box_hook = SetWindowsHookExW(WH_CBT, box_proc, NULL, GetCurrentThreadId());
+    int r = MessageBoxW(fz_hwnd, w, L"FROM ZERO", flags);
+    if (box_hook) UnhookWindowsHookEx(box_hook);
+    box_hook = NULL;
+    return r;
 }
 
 int plat_confirm_save(const char *name) {
     char m[256]; wchar_t w[256];
-    snprintf(m, sizeof m, "Save changes to \"%s\"?", name);
+    snprintf(m, sizeof m, TR("Save changes to \"%s\"?"), name);
     to_w(m, w, 256);
-    int r = MessageBoxW(fz_hwnd, w, L"FROM ZERO", MB_YESNOCANCEL | MB_ICONQUESTION);
+    int r = message_box(w, MB_YESNOCANCEL | MB_ICONQUESTION);
     return r == IDYES ? 1 : r == IDNO ? 0 : -1;
 }
 
-void plat_error(const char *msg) { wchar_t w[512]; to_w(msg, w, 512); MessageBoxW(fz_hwnd, w, L"FROM ZERO", MB_OK | MB_ICONERROR); }
+void plat_error(const char *msg) { wchar_t w[512]; to_w(msg, w, 512); message_box(w, MB_OK | MB_ICONERROR); }
 void plat_set_title(const char *t) { wchar_t w[256]; to_w(t, w, 256); SetWindowTextW(fz_hwnd, w); }
 void plat_quit(void) { PostMessageW(fz_hwnd, WM_CLOSE, 0, 0); }
 
@@ -166,5 +198,5 @@ int plat_list_files(const char *dir, char names[][260], int max) {
 
 void plat_open_folder(const char *dir) {
     wchar_t w[1024]; to_w(dir, w, 1024);
-    if ((INT_PTR)ShellExecuteW(fz_hwnd, L"open", w, NULL, NULL, SW_SHOWNORMAL) <= 32) plat_error("Could not open the projects folder.");
+    if ((INT_PTR)ShellExecuteW(fz_hwnd, L"open", w, NULL, NULL, SW_SHOWNORMAL) <= 32) plat_error(TR("Could not open the projects folder."));
 }

@@ -1,0 +1,119 @@
+; @name Juego de la vida
+; @level Visual
+; @desc El juego de la vida de Conway en una grilla de 16x16 con bordes conectados. Cada celda se dibuja como un bloque de 2x2. Dos búferes en RAM guardan la generación actual y la siguiente.
+; @expect Los planeadores cruzan la pantalla y un oscilador parpadea. Los LEDs cuentan las generaciones.
+; @concepts Autómatas celulares, doble búfer, indexación 2D
+
+CUR = 0x2000
+NXT = 0x2100
+
+start:
+    PRINT msg
+    LDI B, 0
+seed:
+    LDM C, [cells+B]
+    CMP C, 0xFF
+    JZ gen
+    LDI A, 1
+    STM [CUR+C], A
+    INC B
+    JMP seed
+
+gen:
+    CALL render
+    LDM A, [g]
+    OUT A, LED
+    INC A
+    STM [g], A
+    WAIT 10
+
+    LDI D, 0            ; D = y*16 + x
+cell:
+    LDI A, 0
+    STM [n], A
+    LDI B, 0
+nb:
+    PUSH B
+    LDM C, [offs+B]
+    ; envuelve x e y por separado
+    MOV A, D
+    AND A, 0x0F
+    MOV B, C
+    AND B, 0x0F
+    ADD A, B
+    AND A, 0x0F
+    MOV B, D
+    AND B, 0xF0
+    AND C, 0xF0
+    ADD B, C
+    OR B, A
+    LDM A, [CUR+B]
+    LDM C, [n]
+    ADD C, A
+    STM [n], C
+    POP B
+    INC B
+    CMP B, 8
+    JNZ nb
+
+    LDI A, 0
+    CMP C, 3
+    JZ alive
+    CMP C, 2
+    JNZ store
+    LDM A, [CUR+D]
+    JMP store
+alive:
+    LDI A, 1
+store:
+    STM [NXT+D], A
+    INC D
+    JNZ cell
+
+swap:
+    LDM A, [NXT+D]
+    STM [CUR+D], A
+    INC D
+    JNZ swap
+    JMP gen
+
+render:
+    LDI D, 0
+    LDI B, 0            ; desplazamiento en memoria de video
+r1:
+    LDI A, 0
+    LDI C, 4
+r2:
+    SHL A
+    SHL A
+    PUSH B
+    LDM B, [CUR+D]
+    CMP B, 0
+    POP B
+    JZ r3
+    OR A, 3
+r3:
+    INC D
+    LOOP r2
+    STM [FB+B], A
+    STM [FB+4+B], A
+    INC B
+    MOV A, B
+    AND A, 3
+    JNZ r1
+    ADD B, 4
+    CMP D, 0
+    JNZ r1
+    RET
+
+; vecinos como (dy<<4)|(dx&15)
+offs: .db 0xFF, 0xF0, 0xF1, 0x0F, 0x01, 0x1F, 0x10, 0x11
+cells:
+    .db 0x12, 0x23, 0x31, 0x32, 0x33      ; planeador
+    .db 0x9A, 0xAB, 0xB9, 0xBA, 0xBB      ; planeador
+    .db 0x3A, 0x3B, 0x3C                  ; oscilador
+    .db 0xB2, 0xB3, 0xC2, 0xC3            ; bloque
+    .db 0xFF
+n: .db 0
+g: .db 0
+msg: .asciz "Juego de la vida de Conway, 16x16\n"

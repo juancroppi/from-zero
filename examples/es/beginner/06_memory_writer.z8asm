@@ -1,0 +1,26 @@
+; @name Escritura en memoria
+; @level Principiante
+; @desc Escribe las letras del alfabeto en la RAM a partir de 0x0200 y luego las vuelve a leer. Abrí la vista Memoria para verlas.
+; @expect La terminal muestra "ABCDEFGHIJKLMNOPQRSTUVWXYZ" y 0x0200..0x0219 contienen esas letras.
+; @concepts STM, LDM, direccionamiento indexado
+
+BUF = 0x0200
+
+start:
+    LDI A, 'A'
+    LDI B, 0            ; B es el indice
+    LDI C, 26
+fill:
+    STM [BUF+B], A
+    INC A
+    INC B
+    LOOP fill
+
+    LDI B, 0
+    LDI C, 26
+show:
+    LDM A, [BUF+B]
+    OUT A
+    INC B
+    LOOP show
+    HLT
