@@ -1,0 +1,26 @@
+; @name Memory Writer
+; @level Beginner
+; @desc Writes the letters of the alphabet into RAM at 0x0200, then reads them back. Open the Memory view to see them.
+; @expect The terminal shows "ABCDEFGHIJKLMNOPQRSTUVWXYZ" and 0x0200..0x0219 hold those letters.
+; @concepts STM, LDM, indexed addressing
+
+BUF = 0x0200
+
+start:
+    LDI A, 'A'
+    LDI B, 0            ; B is the index
+    LDI C, 26
+fill:
+    STM [BUF+B], A
+    INC A
+    INC B
+    LOOP fill
+
+    LDI B, 0
+    LDI C, 26
+show:
+    LDM A, [BUF+B]
+    OUT A
+    INC B
+    LOOP show
+    HLT

@@ -1,0 +1,15 @@
+; @name Addition
+; @level Beginner
+; @desc Loads two numbers into registers, adds them in the ALU and prints the sum.
+; @expect The terminal shows "Result: 30" and register A holds 30 (0x1E).
+; @concepts LDI, ADD, registers
+
+start:
+    LDI A, 10           ; A = 10
+    LDI B, 20           ; B = 20
+    ADD A, B            ; A = A + B
+    PRINT label
+    PRINT A             ; print A as a decimal number
+    HLT
+
+label: .asciz "Result: "

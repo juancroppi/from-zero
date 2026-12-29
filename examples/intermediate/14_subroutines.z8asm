@@ -1,0 +1,66 @@
+; @name Subroutines
+; @level Intermediate
+; @desc Reusable routines print numbers in hexadecimal and draw separators. Arguments travel in registers, and each routine preserves the registers it borrows.
+; @expect A table of decimal and hex values: "10 = 0x0A", "127 = 0x7F", "200 = 0xC8", "255 = 0xFF" between dashed lines.
+; @concepts Calling conventions, preserving registers, lookup tables
+
+start:
+    CALL rule
+    LDI B, 0
+each:
+    LDM A, [vals+B]
+    CALL row
+    INC B
+    CMP B, 4
+    JNZ each
+    CALL rule
+    HLT
+
+; row: print "A = 0xHH"
+row:
+    PRINT A
+    PRINT eq
+    CALL hex8
+    PRINT nl
+    RET
+
+; hex8: print A as two hex digits, preserving A
+hex8:
+    PUSH A
+    SHR A
+    SHR A
+    SHR A
+    SHR A
+    CALL nibble
+    POP A
+    PUSH A
+    AND A, 0x0F
+    CALL nibble
+    POP A
+    RET
+
+nibble:
+    PUSH B
+    PUSH C
+    MOV B, A
+    LDM C, [0xFF50+B]   ; hex digits stored in system ROM
+    OUT C
+    POP C
+    POP B
+    RET
+
+rule:
+    PUSH A
+    PUSH C
+    LDI A, '-'
+    LDI C, 12
+r1: OUT A
+    LOOP r1
+    PRINT nl
+    POP C
+    POP A
+    RET
+
+vals: .db 10, 127, 200, 255
+eq: .asciz " = 0x"
+nl: .asciz "\n"

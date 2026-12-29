@@ -1,0 +1,126 @@
+; @name Mini Calculator
+; @level Advanced
+; @desc An interactive calculator. Type an expression such as 12*7 and press Enter. Type q to quit.
+; @expect Each expression is evaluated, e.g. "12*7 = 84". Division by zero and overflow are reported.
+; @concepts Blocking input, parsing digits, dispatch tables
+
+start:
+    PRINT intro
+again:
+    PRINT prompt
+    LDI A, 0
+    STM [big], A
+    CALL number
+    CMP D, KEY_ENTER
+    JZ badin
+    STM [lhs], A
+    MOV A, D
+    STM [op], A
+    CALL number
+    CMP D, KEY_ENTER
+    JNZ badin
+    MOV B, A
+    LDM A, [lhs]
+    PRINT eq
+    LDM C, [big]
+    CMP C, 0
+    JNZ over
+    LDM D, [op]
+    CMP D, '+'
+    JZ o_add
+    CMP D, '-'
+    JZ o_sub
+    CMP D, '*'
+    JZ o_mul
+    CMP D, '/'
+    JZ o_div
+    PRINT badop
+    JMP again
+o_add:
+    ADD A, B
+    JC over
+    JMP show
+o_sub:
+    SUB A, B
+    JNC show
+    NEG A
+    LDI C, '-'
+    OUT C
+    JMP show
+o_mul:
+    MUL A, B
+    JC over
+    JMP show
+o_div:
+    CMP B, 0
+    JZ zero
+    DIV A, B
+show:
+    PRINT A
+    PRINT nl
+    JMP again
+badin:
+    CMP D, KEY_ENTER
+    JZ badmsg
+skipin:
+    INPUT D             ; discard the rest of the line
+    CMP D, 'q'
+    JZ quit
+    CMP D, KEY_ENTER
+    JNZ skipin
+badmsg:
+    PRINT tbad
+    JMP again
+over:
+    PRINT tover
+    JMP again
+zero:
+    PRINT tzero
+    JMP again
+
+; number: read digits into A, stop at a non-digit (left in D)
+number:
+    LDI A, 0
+n1:
+    INPUT D
+    CMP D, 'q'
+    JZ quit
+    CMP D, ' '
+    JZ n1
+    CMP D, '0'
+    JC nend
+    CMP D, '9'+1
+    JNC nend
+    OUT D
+    SUB D, '0'
+    LDI C, 10
+    MUL A, C
+    JC toobig
+    ADD A, D
+    JNC n1
+toobig:
+    LDI C, 1
+    STM [big], C
+    JMP n1
+nend:
+    CMP D, KEY_ENTER
+    JZ nret
+    OUT D
+nret:
+    RET
+quit:
+    PRINT bye
+    HLT
+
+lhs: .db 0
+op:  .db 0
+big: .db 0
+tbad: .asciz " ? type e.g. 12*7\n"
+intro:  .asciz "ZERO-8 CALC  (+ - * /, q quits)\n"
+prompt: .asciz "> "
+eq:     .asciz " = "
+nl:     .asciz "\n"
+badop:  .asciz "unknown operator\n"
+tover:  .asciz "overflow\n"
+tzero:  .asciz "cannot divide by zero\n"
+bye:    .asciz "\nbye\n"

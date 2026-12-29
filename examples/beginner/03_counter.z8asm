@@ -1,0 +1,17 @@
+; @name Counter
+; @level Beginner
+; @desc Counts from 1 to 10. LOOP decrements register C and jumps back until C reaches zero.
+; @expect The terminal shows "1 2 3 4 5 6 7 8 9 10".
+; @concepts Loops, INC, LOOP
+; @speed 3
+
+start:
+    LDI A, 0
+    LDI B, ' '
+    LDI C, 10           ; C is the loop counter
+again:
+    INC A
+    PRINT A
+    OUT B               ; print a space
+    LOOP again          ; C = C - 1, repeat while C != 0
+    HLT

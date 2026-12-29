@@ -1,0 +1,28 @@
+; @name Register Explorer
+; @level Beginner
+; @desc Moves values between the four registers. Step through it (F11) and watch the register panel.
+; @expect The terminal shows "A=40 B=10 C=30 D=20".
+; @concepts MOV, XCHG, PUSH, POP
+
+start:
+    LDI A, 10
+    LDI B, 20
+    LDI C, 30
+    LDI D, 40
+    XCHG A, D           ; swap A and D
+    PUSH B              ; park B on the stack
+    MOV B, D            ; B = D
+    POP D               ; D gets the old B
+    PRINT ta
+    PRINT A
+    PRINT tb
+    PRINT B
+    PRINT tc
+    PRINT C
+    PRINT td
+    PRINT D
+    HLT
+ta: .asciz "A="
+tb: .asciz " B="
+tc: .asciz " C="
+td: .asciz " D="

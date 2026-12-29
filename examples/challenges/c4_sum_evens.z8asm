@@ -1,0 +1,15 @@
+; @name Challenge: Sum of Evens
+; @level Challenge
+; @desc Add up only the even numbers in the array and print the total.
+; @expect Output: 60
+; @concepts Arrays, TEST, conditional jumps
+; @goal 60
+
+start:
+    LDI D, 0            ; total
+    ; TODO: sum the even elements of 'nums'
+
+    PRINT D
+    HLT
+nums: .db 3, 8, 15, 22, 7, 30, 11
+count = 7

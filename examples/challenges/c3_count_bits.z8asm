@@ -1,0 +1,15 @@
+; @name Challenge: Count the Bits
+; @level Challenge
+; @desc Count how many bits are set in the value stored at 'value' and print the count.
+; @expect Output: 6
+; @concepts Shifts, carry flag
+; @goal 6
+
+start:
+    LDM A, [value]
+    LDI B, 0            ; bit counter
+    ; TODO: count the set bits of A into B
+
+    PRINT B
+    HLT
+value: .db 0b10110111

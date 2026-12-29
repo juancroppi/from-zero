@@ -1,0 +1,22 @@
+; @name Fibonacci
+; @level Intermediate
+; @desc Generates Fibonacci numbers until the next one no longer fits in 8 bits. The carry flag detects that moment.
+; @expect The terminal shows "0 1 1 2 3 5 8 13 21 34 55 89 144 233".
+; @concepts Carry flag, overflow detection, register rotation
+
+start:
+    LDI A, 0
+    LDI B, 1
+    LDI D, ' '
+next:
+    PRINT A
+    OUT D
+    MOV C, A
+    ADD C, B            ; C = A + B
+    JC last             ; carry: too big for 8 bits
+    MOV A, B
+    MOV B, C
+    JMP next
+last:
+    PRINT B
+    HLT

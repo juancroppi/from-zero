@@ -1,0 +1,161 @@
+; @name Pong Mini
+; @level Visual
+; @desc A one-player Pong. Move the paddle with W/S or the Up/Down arrows. Each return scores a point; three misses end the game.
+; @expect The ball bounces around the display. The terminal shows the score and the LEDs show remaining lives.
+; @concepts Game loop, keyboard polling, collision detection
+
+PH = 8                  ; paddle height
+
+start:
+    PRINT help
+    CALL status
+serve:
+    LDI A, 20
+    STM [bx], A
+    IN A, RAND
+    AND A, 15
+    ADD A, 8
+    STM [by], A
+    LDI A, -1
+    STM [dx], A
+    LDI A, 1
+    STM [dy], A
+
+frame:
+    CALL input
+    CALL move
+    CALL draw
+    WAIT 4
+    LDM A, [lives]
+    CMP A, 0
+    JZ over
+    LDM A, [miss]
+    CMP A, 0
+    JZ frame
+    LDI A, 0
+    STM [miss], A
+    JMP serve
+over:
+    PRINT gover
+    HLT
+
+input:
+    IN A
+    CMP A, 'w'
+    JZ up
+    CMP A, KEY_UP
+    JZ up
+    CMP A, 's'
+    JZ down
+    CMP A, KEY_DOWN
+    JZ down
+    RET
+up:
+    LDM A, [py]
+    CMP A, 3
+    JC iret
+    SUB A, 3
+    STM [py], A
+    RET
+down:
+    LDM A, [py]
+    CMP A, 32-PH-2
+    JNC iret
+    ADD A, 3
+    STM [py], A
+iret:
+    RET
+
+move:
+    LDM A, [by]
+    LDM B, [dy]
+    ADD A, B
+    STM [by], A
+    CMP A, 0
+    JZ flipy
+    CMP A, 31
+    JNZ movex
+flipy:
+    NEG B
+    STM [dy], B
+movex:
+    LDM A, [bx]
+    LDM B, [dx]
+    ADD A, B
+    STM [bx], A
+    CMP A, 31
+    JZ flipx
+    CMP A, 0
+    JZ missed
+    CMP A, 3
+    JNZ iret
+    CMP B, 1
+    JZ iret
+    LDM C, [by]
+    LDM D, [py]
+    SUB C, D            ; offset from paddle top
+    CMP C, PH
+    JNC iret
+    LDM C, [score]
+    INC C
+    STM [score], C
+    CALL status
+flipx:
+    NEG B
+    STM [dx], B
+    RET
+missed:
+    LDM A, [lives]
+    DEC A
+    STM [lives], A
+    LDI A, 1
+    STM [miss], A
+status:
+    LDM C, [lives]
+    LDM A, [masks+C]
+    OUT A, LED
+    CLEAR
+    PRINT help
+    PRINT tscore
+    LDM A, [score]
+    PRINT A
+    PRINT tlives
+    LDM A, [lives]
+    PRINT A
+    PRINT nl
+    RET
+
+draw:
+    LDI A, 0
+    OUT A, DISP
+    LDI A, 2
+    OUT A, PLOTX
+    LDM A, [py]
+    LDI C, PH
+    LDI D, 1
+dp:
+    OUT A, PLOTY
+    OUT D, PLOT
+    INC A
+    LOOP dp
+    LDM A, [bx]
+    OUT A, PLOTX
+    LDM A, [by]
+    OUT A, PLOTY
+    OUT D, PLOT
+    RET
+
+bx: .db 0
+by: .db 0
+dx: .db 0
+dy: .db 0
+py: .db 12
+score: .db 0
+lives: .db 3
+miss:  .db 0
+masks: .db 0, 1, 3, 7
+help:   .asciz "PONG MINI  (W/S or arrows)\n"
+tscore: .asciz "Score: "
+tlives: .asciz "   Lives: "
+nl:     .asciz "\n"
+gover:  .asciz "GAME OVER\n"

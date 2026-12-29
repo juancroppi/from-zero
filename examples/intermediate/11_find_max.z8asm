@@ -1,0 +1,30 @@
+; @name Find Maximum
+; @level Intermediate
+; @desc Scans an array and remembers the largest value and its position.
+; @expect The terminal shows "Max = 97 at index 4".
+; @concepts CMP, unsigned comparison, JNC
+
+start:
+    LDI A, 0            ; best so far
+    LDI B, 0            ; index
+    LDI D, 0            ; best index
+scan:
+    LDM C, [data+B]
+    CMP A, C
+    JNC skip            ; A >= C
+    MOV A, C
+    MOV D, B
+skip:
+    INC B
+    CMP B, len
+    JNZ scan
+    PRINT t1
+    PRINT A
+    PRINT t2
+    PRINT D
+    HLT
+
+data: .db 17, 42, 8, 65, 97, 23, 71
+len = $ - data
+t1: .asciz "Max = "
+t2: .asciz " at index "

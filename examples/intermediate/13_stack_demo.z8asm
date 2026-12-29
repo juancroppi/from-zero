@@ -1,0 +1,40 @@
+; @name Stack Demo
+; @level Intermediate
+; @desc Pushes a word onto the stack and pops it back reversed, then makes nested calls. Use Step Into and Step Out to follow the call stack.
+; @expect The terminal shows "STRESSED -> DESSERTS" followed by "enter outer", "  inner", "leave outer".
+; @concepts PUSH, POP, CALL, RET, LIFO order
+
+start:
+    PRINT word
+    PRINT arrow
+    LDI B, 0
+push_all:
+    LDM A, [word+B]
+    CMP A, 0
+    JZ pop_all
+    PUSH A
+    INC B
+    JMP push_all
+pop_all:
+    MOV C, B
+p1:
+    POP A
+    OUT A
+    LOOP p1
+    CALL outer
+    HLT
+
+outer:
+    PRINT m1
+    CALL inner
+    PRINT m3
+    RET
+inner:
+    PRINT m2
+    RET
+
+word:  .asciz "STRESSED"
+arrow: .asciz " -> "
+m1: .asciz "\nenter outer\n"
+m2: .asciz "  inner\n"
+m3: .asciz "leave outer\n"

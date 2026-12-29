@@ -1,0 +1,40 @@
+; @name Array Sum
+; @level Intermediate
+; @desc Adds up an array in memory. ADC extends the total to 16 bits so sums above 255 survive.
+; @expect The terminal shows "Sum of small array: 150" and "Sum of big array: 3*256 + 132" (900).
+; @concepts Arrays, indexed loads, ADC, multi-byte arithmetic
+
+start:
+    LDI A, 0
+    LDI B, 0
+    LDI C, 5
+s1:
+    LDM D, [small+B]
+    ADD A, D
+    INC B
+    LOOP s1
+    PRINT t1
+    PRINT A
+
+    LDI A, 0            ; low byte
+    LDI B, 0            ; index
+    LDI C, 0            ; high byte
+s2:
+    LDM D, [big+B]
+    ADD A, D
+    LDI D, 0
+    ADC C, D            ; add the carry into the high byte
+    INC B
+    CMP B, 5
+    JNZ s2
+    PRINT t2
+    PRINT C
+    PRINT t3
+    PRINT A
+    HLT
+
+small: .db 10, 20, 30, 40, 50
+big:   .db 200, 150, 250, 100, 200
+t1: .asciz "Sum of small array: "
+t2: .asciz "\nSum of big array: "
+t3: .asciz "*256 + "

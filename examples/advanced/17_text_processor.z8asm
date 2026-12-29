@@ -1,0 +1,82 @@
+; @name Text Processor
+; @level Advanced
+; @desc Uppercases a string in place, counts its vowels and words, and applies a Caesar cipher.
+; @expect Shows the original text, "HELLO FROM THE MACHINE", "Vowels: 7  Words: 4" and "KHOOR IURP WKH PDFKLQH".
+; @concepts ASCII codes, range checks, in-place transforms
+
+start:
+    PRINT text
+    PRINT nl
+    LDI B, 0
+    LDI D, 1            ; word count
+up:
+    LDM A, [text+B]
+    CMP A, 0
+    JZ report
+    CMP A, ' '
+    JNZ letter
+    INC D
+    JMP upnext
+letter:
+    CMP A, 'a'
+    JC vowel
+    CMP A, 'z'+1
+    JNC vowel
+    CLRBIT A, 5         ; lowercase -> uppercase
+    STM [text+B], A
+vowel:
+    LDI C, 0
+v1:
+    PUSH B
+    MOV B, C
+    LDM B, [vowels+B]
+    CMP B, 0
+    JZ vdone
+    CMP A, B
+    JZ isv
+    POP B
+    INC C
+    JMP v1
+isv:
+    LDM B, [nv]
+    INC B
+    STM [nv], B
+vdone:
+    POP B
+upnext:
+    INC B
+    JMP up
+
+report:
+    PRINT text
+    PRINT tv
+    LDM A, [nv]
+    PRINT A
+    PRINT tw
+    PRINT D
+    PRINT nl
+
+    LDI B, 0
+cz:
+    LDM A, [text+B]
+    CMP A, 0
+    JZ end
+    CMP A, 'A'
+    JC put
+    ADD A, 3
+    CMP A, 'Z'+1
+    JC put
+    SUB A, 26
+put:
+    OUT A
+    INC B
+    JMP cz
+end:
+    HLT
+
+text:   .asciz "Hello from the machine"
+vowels: .asciz "AEIOU"
+nv:     .db 0
+nl:     .asciz "\n"
+tv:     .asciz "\nVowels: "
+tw:     .asciz "  Words: "

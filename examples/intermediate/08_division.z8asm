@@ -1,0 +1,39 @@
+; @name Division
+; @level Intermediate
+; @desc Divides pairs of numbers. The divisor is checked first, because dividing by zero would fault the CPU.
+; @expect Shows "100 / 7 = 14 r 2", "9 / 0 = error: division by zero" and "255 / 16 = 15 r 15".
+; @concepts DIV, remainders, error handling, tables
+
+start:
+    LDI D, 0
+pair:
+    LDM A, [table+D]
+    CMP A, 0
+    JZ done
+    INC D
+    LDM B, [table+D]
+    INC D
+    PRINT A
+    PRINT slash
+    PRINT B
+    PRINT eq
+    CMP B, 0
+    JZ bad
+    DIV A, B            ; A = quotient, B = remainder
+    PRINT A
+    PRINT rem
+    PRINT B
+    PRINT nl
+    JMP pair
+bad:
+    PRINT err
+    JMP pair
+done:
+    HLT
+
+table: .db 100, 7, 9, 0, 255, 16, 0
+slash: .asciz " / "
+eq:    .asciz " = "
+rem:   .asciz " r "
+nl:    .asciz "\n"
+err:   .asciz "error: division by zero\n"

@@ -1,0 +1,50 @@
+# Build and release output
+/build/
+/build-*/
+/out/
+/dist/
+/release/
+CMakeUserPresets.json
+CMakeCache.txt
+CMakeFiles/
+
+# Generated binaries
+*.exe
+*.dll
+*.obj
+*.o
+*.a
+*.lib
+*.pdb
+*.ilk
+*.exp
+*.res
+*.zip
+*.z8bin
+*.bin
+*.lst
+
+# Temporary files
+*.tmp
+*.fztmp
+*.bak
+*.swp
+*~
+*.log
+Thumbs.db
+desktop.ini
+
+# IDE configuration
+.vs/
+.vscode/
+.idea/
+.cursor/
+.cache/
+*.user
+*.suo
+compile_commands.json
+
+# Local toolchains
+/toolchain/
+/fromzero-toolchain/
+/.toolchain/

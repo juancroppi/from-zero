@@ -1,0 +1,13 @@
+; @name Hello World
+; @level Beginner
+; @desc Prints a greeting stored in memory. The string ends with a zero byte, which tells PRINT where to stop.
+; @expect The terminal shows "Hello, World!" and the CPU halts.
+; @concepts Labels, strings in memory, PRINT, HLT
+
+; Your first ZERO-8 program.
+start:
+    PRINT greeting      ; send the text at 'greeting' to the terminal
+    HLT                 ; stop the CPU
+
+greeting:
+    .asciz "Hello, World!\n"

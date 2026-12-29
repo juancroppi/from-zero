@@ -1,0 +1,56 @@
+; @name Memory Challenge
+; @level Advanced
+; @desc Fills a RAM page with a pattern, verifies it, mirrors it into a second page and computes a checksum.
+; @expect Reports that 256 bytes were verified and mirrored, followed by the checksum.
+; @concepts Memory testing, page copies, checksums
+
+P1 = 0x1000
+P2 = 0x1100
+
+start:
+    LDI B, 0
+fill:
+    CALL pattern
+    STM [P1+B], A
+    INC B
+    JNZ fill
+    PRINT t1
+
+verify:
+    CALL pattern
+    LDM C, [P1+B]
+    CMP A, C
+    JNZ fail
+    INC B
+    JNZ verify
+    PRINT t2
+
+    LDI D, 0
+mirror:
+    LDM A, [P1+B]
+    ADD D, A
+    MOV C, B
+    NOT C
+    STM [P2+C], A
+    INC B
+    JNZ mirror
+    PRINT t3
+    PRINT t4
+    PRINT D
+    HLT
+fail:
+    PRINT t5
+    PRINT B
+    HLT
+
+pattern:
+    MOV A, B
+    XOR A, 0xA5
+    ROL A
+    RET
+
+t1: .asciz "[1] filled 256 bytes at 0x1000\n"
+t2: .asciz "[2] verified pattern: OK\n"
+t3: .asciz "[3] mirrored to 0x1100\n"
+t4: .asciz "[4] checksum = "
+t5: .asciz "MISMATCH at offset "

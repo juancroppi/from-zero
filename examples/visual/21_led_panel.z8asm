@@ -1,0 +1,35 @@
+; @name LED Panel
+; @level Visual
+; @desc Drives the eight LEDs through port 2 with a bouncing scanner and a binary counter.
+; @expect A single light sweeps back and forth, then the LEDs count up in binary. The sequence repeats.
+; @concepts OUT to the LED port, rotation, WAIT
+
+start:
+    PRINT msg
+cycle:
+    LDI D, 3
+sweep:
+    LDI A, 1
+l1: CALL show
+    SHL A
+    JNC l1
+    LDI A, 0x40
+r1: CALL show
+    SHR A
+    CMP A, 1
+    JNZ r1
+    DEC D
+    JNZ sweep
+    LDI A, 0
+    LDI C, 32
+cnt:
+    OUT A, LED
+    WAIT 3
+    INC A
+    LOOP cnt
+    JMP cycle
+show:
+    OUT A, LED
+    WAIT 5
+    RET
+msg: .asciz "Watch the LED panel.\n"

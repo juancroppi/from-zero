@@ -1,0 +1,13 @@
+; @name Challenge: Double It
+; @level Challenge
+; @desc Register A holds 21. Double it without using MUL, then print the result.
+; @expect Output: 42
+; @concepts ADD or SHL
+; @goal 42
+
+start:
+    LDI A, 21
+    ; TODO: double A
+
+    PRINT A
+    HLT

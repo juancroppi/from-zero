@@ -1,0 +1,69 @@
+; @name Random Walk
+; @level Advanced
+; @desc A software xorshift generator drives a walker along a line. The same seed always produces the same walk.
+; @expect Sixteen rows of a wandering marker, then the final position. Every run is identical.
+; @concepts Pseudo-random numbers, xorshift, clamping
+
+START_SEED = 0x5D
+
+start:
+    LDI A, START_SEED
+    STM [seed], A
+    LDI D, 10           ; position 0..20
+    LDI A, 16
+    STM [steps], A
+step:
+    CALL rand
+    AND A, 1
+    JZ left
+    CMP D, 20
+    JZ draw
+    INC D
+    JMP draw
+left:
+    CMP D, 0
+    JZ draw
+    DEC D
+draw:
+    LDI A, '.'
+    MOV C, D
+    CMP C, 0
+    JZ mark
+dots:
+    OUT A
+    LOOP dots
+mark:
+    PRINT star
+    LDM A, [steps]
+    DEC A
+    STM [steps], A
+    JNZ step
+    PRINT fin
+    PRINT D
+    HLT
+
+; 8-bit xorshift (7, 5, 3)
+rand:
+    LDM A, [seed]
+    MOV B, A
+    LDI C, 7
+x1: SHL B
+    LOOP x1
+    XOR A, B
+    MOV B, A
+    LDI C, 5
+x2: SHR B
+    LOOP x2
+    XOR A, B
+    MOV B, A
+    SHL B
+    SHL B
+    SHL B
+    XOR A, B
+    STM [seed], A
+    RET
+
+seed:  .db 0
+steps: .db 0
+star:  .asciz "*\n"
+fin:   .asciz "Final position: "

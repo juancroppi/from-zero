@@ -1,0 +1,24 @@
+; @name Binary Converter
+; @level Beginner
+; @desc Converts a number to binary by shifting bits out one at a time. Each bit lands in the carry flag.
+; @expect The terminal shows "181 = 10110101" and the LEDs show the same pattern.
+; @concepts SHL, carry flag, conditional jumps, characters
+
+NUMBER = 181
+
+start:
+    LDI A, NUMBER
+    OUT A, LED
+    PRINT A
+    PRINT eq
+    LDI C, 8
+next:
+    LDI B, '0'
+    SHL A               ; top bit -> carry
+    JNC emit
+    LDI B, '1'
+emit:
+    OUT B
+    LOOP next
+    HLT
+eq: .asciz " = "

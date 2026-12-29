@@ -1,0 +1,47 @@
+; @name CPU Benchmark
+; @level Visual
+; @desc Runs a fixed mix of arithmetic, memory and call workloads. When it halts, the Info view reports the measured instruction and cycle counts.
+; @expect Prints "Benchmark complete". The same instruction and cycle totals appear on every run.
+; @concepts Cycle costs, profiling, repeatability
+
+start:
+    PRINT t1
+    LDI D, 20
+o1: LDI C, 0            ; 256 iterations
+i1: ADD A, C
+    XOR A, 0x55
+    ROL A
+    LOOP i1
+    DEC D
+    JNZ o1
+
+    PRINT t2
+    LDI D, 10
+o2: LDI B, 0
+i2: STM [0x3000+B], B
+    LDM A, [0x3000+B]
+    INC B
+    JNZ i2
+    DEC D
+    JNZ o2
+
+    PRINT t3
+    LDI D, 10
+o3: LDI C, 0
+i3: CALL work
+    LOOP i3
+    DEC D
+    JNZ o3
+    PRINT t4
+    HLT
+work:
+    LDI A, 200
+    LDI B, 7
+    DIV A, B
+    MUL A, B
+    RET
+
+t1: .asciz "ALU test...\n"
+t2: .asciz "Memory test...\n"
+t3: .asciz "Call test...\n"
+t4: .asciz "Benchmark complete\n"

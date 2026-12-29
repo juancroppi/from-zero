@@ -1,0 +1,15 @@
+; @name Challenge: Countdown
+; @level Challenge
+; @desc Print a countdown from 5 to 1, one number per line, followed by "Liftoff!".
+; @expect Output: 5 4 3 2 1 on separate lines, then Liftoff!
+; @concepts Loops, DEC, JNZ
+; @goal 5\n4\n3\n2\n1\nLiftoff!
+
+start:
+    LDI A, 5
+    ; TODO: write the loop
+
+    PRINT go
+    HLT
+nl: .asciz "\n"
+go: .asciz "Liftoff!"

@@ -1,0 +1,36 @@
+; @name Multiplication
+; @level Intermediate
+; @desc Multiplies by repeated addition, then checks the answer with the MUL instruction, which also returns the high byte of a 16-bit product.
+; @expect The terminal shows "12 x 11 = 132", "MUL says 132" and "200 x 3 = 2*256 + 88".
+; @concepts Repeated addition, MUL, 16-bit results
+
+X = 12
+Y = 11
+
+start:
+    LDI A, 0
+    LDI C, Y
+add_loop:
+    ADD A, X
+    LOOP add_loop
+    PRINT t1
+    PRINT A
+
+    LDI A, X
+    LDI B, Y
+    MUL A, B
+    PRINT t2
+    PRINT A
+
+    LDI A, 200
+    LDI B, 3
+    MUL A, B            ; A = low byte, B = high byte
+    PRINT t3
+    PRINT B
+    PRINT t4
+    PRINT A
+    HLT
+t1: .asciz "12 x 11 = "
+t2: .asciz "\nMUL says "
+t3: .asciz "\n200 x 3 = "
+t4: .asciz "*256 + "
