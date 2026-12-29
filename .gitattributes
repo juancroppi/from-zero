@@ -1,3 +1,5 @@
 * text=auto
 *.ico binary
 *.png binary
+asm/*.asm linguist-language=Assembly
+asm/*.inc linguist-language=Assembly
