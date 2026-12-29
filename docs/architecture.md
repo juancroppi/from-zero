@@ -62,8 +62,8 @@ Writing n to the `TIMER` port raises an interrupt every n*64 cycles. When I = 1 
 
 ## Execution engine
 
-`src/core/execution.c` implements run, pause, stop, step, step over and step out. Stop freezes the machine for inspection; a new run requires a reset. Speed presets range from 1 to 5000 instructions per second, plus MAX. At MAX, `WAIT n` pauses the runner for about 16 ms per unit. This pacing affects only the viewer, never the machine state.
+`asm/execution.asm` implements run, pause, stop, step, step over and step out. Stop freezes the machine for inspection; a new run requires a reset. Speed presets range from 1 to 5000 instructions per second, plus MAX. At MAX, `WAIT n` pauses the runner for about 16 ms per unit. This pacing affects only the viewer, never the machine state.
 
 ## Host assembly
 
-`asm/` contains x86-64 NASM routines called through `src/core/lowlevel.h` using the Windows x64 ABI. Addition, subtraction, multiplication and shifts run on the host's 8-bit registers, and the ZERO-8 flags are taken from the host flags. The tests compare them exhaustively with a C reference.
+The whole core (CPU, instruction decoding, memory, I/O and execution engine) is written in x86-64 NASM under `asm/`. The headers in `src/core` and `src/hardware` declare its interface, which follows the Windows x64 ABI. Addition, subtraction, multiplication and shifts run on the host's 8-bit registers, and the ZERO-8 flags are taken from the host flags. The tests compare them exhaustively with a C reference.

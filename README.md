@@ -62,6 +62,8 @@ From a terminal:
 - [Binary encoding](docs/binary_encoding.md)
 - [File formats](docs/file_formats.md)
 - [Developer notes](docs/development.md): internals, testing, versioning and packaging
+- [Software architecture](docs/software_architecture.md) (Spanish): code layout, internals and how to extend the project
+- [Build guide](docs/build.md) (Spanish): toolchain, building, testing and packaging
 
 ## ZERO-8 architecture
 
@@ -147,12 +149,13 @@ ctest --test-dir build -C Release --output-on-failure
 ## Project structure
 
 ```
-asm/                 x86-64 NASM arithmetic and memory routines
-src/core/            CPU, instruction set, memory, execution engine
-src/hardware/        I/O ports, display, keyboard
+asm/                 x86-64 NASM core: CPU, memory, I/O, execution engine
+src/core/            C interface to the core and the instruction set table
+src/hardware/        C interface to I/O ports, display and keyboard
 src/assembler/       Lexer, parser, assembler, disassembler
 src/debugger/        Debug session and trace
 src/project/         File formats, library, challenges, settings
+src/i18n/            Spanish and English translations
 src/platform/        Win32 dialogs, clipboard and folders
 src/ui/              Renderer, widgets, editor, window and panels
 examples/            Programs and challenges (embedded at build time)

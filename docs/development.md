@@ -2,7 +2,7 @@
 
 ## Layers
 
-`zero8` is a static library with no UI: core, hardware, assembler, debugger and project code. `FromZero`, `z8tool` and the tests link against it. The interface is an immediate-mode UI drawn into a software framebuffer. Dialogs, clipboard and folders sit behind `src/platform/windows/win32_platform.h`, which the headless UI tests replace with stubs.
+`zero8` is a static library with no UI: core, hardware, assembler, debugger and project code. The core and hardware are implemented in NASM (`asm/`); `tools/gen_asm.c` generates their view of the C struct layouts and instruction table at build time. `FromZero`, `z8tool` and the tests link against it. The interface is an immediate-mode UI drawn into a software framebuffer. Dialogs, clipboard and folders sit behind `src/platform/windows/win32_platform.h`, which the headless UI tests replace with stubs.
 
 ## Challenge validation
 

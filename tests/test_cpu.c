@@ -82,6 +82,20 @@ void test_cpu(void) {
 
     EQ(t_run("f: CALL f"), EX_FAULT); EQ(M->fault, FAULT_STACK_OVER);
 
+    /* fault message formatting */
+    raw((uint8_t[]){0xEE}, 1); expect_fault(FAULT_OPCODE);
+    STREQ(M->fault_msg, "Opcode 0xEE at 0x8000 is not a ZERO-8 instruction");
+    EQ(t_run("LDI B, 5\nDIV B, C"), EX_FAULT);
+    STREQ(M->fault_msg, "DIV B, C: divisor register C is zero");
+    EQ(t_run("LDI A, 200\nOUT A, DISP"), EX_FAULT);
+    STREQ(M->fault_msg, "Value 200 is not valid for port DISP");
+    raw((uint8_t[]){0x52, 0x00, 0x10}, 3); memset(M->mem.data + 0x1000, 'x', 1100); expect_fault(FAULT_MEMORY);
+    STREQ(M->fault_msg, "PRINT string at 0x1000 has no terminator within 1024 bytes");
+
+    /* decimal output of every width */
+    EQ(t_run("PRINT A\nLDI A, 9\nPRINT A\nLDI A, 10\nPRINT A\nLDI A, 99\nPRINT A\nLDI A, 100\nPRINT A\nLDI A, 205\nPRINT A\nHLT"), EX_HALTED);
+    STREQ(OUTS, "091099100205");
+
     /* counters and activity */
     t_load("LDI A, 3\nADD A, 4\nSTM [0x100], A\nHLT");
     t_steps(2);

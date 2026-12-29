@@ -1,3 +1,5 @@
+/* The functions declared in src/core and src/hardware are implemented in asm/.
+ * Struct layouts reach the assembly through tools/gen_asm.c. */
 #ifndef Z8_CPU_H
 #define Z8_CPU_H
 #include <stdint.h>

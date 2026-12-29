@@ -457,7 +457,6 @@ const Z8Translation z8_es_table[] = {
     {"I/O port %u does not exist", "El puerto de E/S %u no existe"},
     {"PRINT string runs into invalid memory at 0x%04X", "La cadena de PRINT entra en memoria inválida en 0x%04X"},
     {"PRINT string at 0x%04X has no terminator within %d bytes", "La cadena de PRINT en 0x%04X no tiene terminador dentro de %d bytes"},
-    {"Unhandled opcode", "Opcode no manejado"},
     {"'_' may only separate digits", "'_' solo puede separar dígitos"},
     {"Invalid digit '%c' in %s number", "Dígito inválido '%c' en un número %s"},
     {"binary", "binario"},

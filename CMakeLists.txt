@@ -22,19 +22,35 @@ else()
 endif()
 
 # ---- Core simulator library (no UI) ----
+# The CPU, memory, hardware and execution engine are implemented in NASM.
+# tools/gen_asm.c exports the layout of the C headers for them.
+file(MAKE_DIRECTORY ${CMAKE_BINARY_DIR}/generated)
+add_executable(gen_asm tools/gen_asm.c)
+target_include_directories(gen_asm PRIVATE src)
+set(Z8_LAYOUT ${CMAKE_BINARY_DIR}/generated/z8_layout.inc)
+add_custom_command(OUTPUT ${Z8_LAYOUT}
+  COMMAND gen_asm ${Z8_LAYOUT}
+  DEPENDS gen_asm
+  COMMENT "Generating assembly layout")
+add_custom_target(z8_layout DEPENDS ${Z8_LAYOUT})
+set(Z8_CORE_ASM
+  asm/flags.asm
+  asm/registers.asm
+  asm/isa.asm
+  asm/memory.asm
+  asm/cpu.asm
+  asm/execution.asm
+  asm/io.asm
+  asm/display.asm
+  asm/keyboard.asm)
+set_source_files_properties(${Z8_CORE_ASM} PROPERTIES OBJECT_DEPENDS
+  "${Z8_LAYOUT};${CMAKE_SOURCE_DIR}/asm/core.inc;${CMAKE_SOURCE_DIR}/asm/common.inc")
+
 add_library(zero8 STATIC
   asm/arithmetic.asm
   asm/bit_operations.asm
   asm/memory_operations.asm
-  src/core/flags.c
-  src/core/registers.c
-  src/core/isa.c
-  src/core/memory.c
-  src/core/cpu.c
-  src/core/execution.c
-  src/hardware/io.c
-  src/hardware/display.c
-  src/hardware/keyboard.c
+  ${Z8_CORE_ASM}
   src/assembler/lexer.c
   src/assembler/parser.c
   src/assembler/assembler.c
@@ -51,7 +67,8 @@ add_library(zero8 STATIC
 target_compile_definitions(zero8 PUBLIC FZ_VERSION="${PROJECT_VERSION}")
 target_include_directories(zero8 PUBLIC src)
 target_link_libraries(zero8 PUBLIC shell32)
-target_include_directories(zero8 PRIVATE asm)
+target_include_directories(zero8 PRIVATE asm ${CMAKE_BINARY_DIR}/generated)
+add_dependencies(zero8 z8_layout)
 
 file(GLOB Z8_EXAMPLES CONFIGURE_DEPENDS examples/*/*.z8asm examples/es/*/*.z8asm)
 set(Z8_GEN ${CMAKE_BINARY_DIR}/generated/examples_data.c)
